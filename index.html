@@ -268,7 +268,7 @@ try{
 }catch(directError){error=directError;}
 if(error||!data?.reply){
  try{
-  const gatewayResponse=await fetch('https://octopus-ai.syria-realestate-platform.workers.dev/v1/integrations/chatmalik/execute',{method:'POST',headers:{'Authorization':'Bearer '+activeSession.access_token,'Content-Type':'application/json'},body:JSON.stringify({conversation_id:conversationId,language:currentLang,locale:currentLang,reply_language:currentLang,attachments:uploaded,tool:activeTool,preferences:chatPreferences})});
+  const gatewayResponse=await fetch('https://octopus-ai.syria-realestate-platform.workers.dev/v1/integrations/chatmalik/execute',{method:'POST',headers:{'Authorization':'Bearer '+activeSession.access_token,'Content-Type':'application/json'},body:JSON.stringify({conversation_id:conversationId,language:currentLang,locale:currentLang,reply_language:currentLang,attachments:uploaded,tool:activeTool,allow_paid_video:allowPaidVideo,preferences:chatPreferences})});
   const gatewayData=await gatewayResponse.json().catch(()=>({}));
   if(gatewayResponse.ok&&gatewayData?.reply){data=gatewayData;error=null;}
   else if(!error)error={message:gatewayData?.error||('OCTOPUS HTTP '+gatewayResponse.status),status:gatewayResponse.status};
