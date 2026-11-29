@@ -183,7 +183,7 @@ Deno.serve(async (req: Request) => {
 
     // Image generation uses Gemini only. No paid-provider fallback is allowed.
     const imageIntent = body?.tool === "image" ||
-      /(?:أنشئ|انشئ|إنشاء|انشاء|اصنع|ولّد|ولد|توليد|صمّم صورة|صمم صورة|عدّل الصورة|عدل الصورة|تعديل الصورة|ادمج الصور|ارسم صورة|generate an image|create an image|make an image|edit (?:this |the )?image|edit (?:my )?photo|combine (?:these )?photos|merge (?:these )?images|créer une image|générer une image|modifier cette image|erstelle ein bild|bild bearbeiten|crear una imagen|generar una imagen|editar esta imagen)/i.test(latestUserText);
+      /(?:أنشئ|انشئ|إنشاء|انشاء|اصنع|ولّد|ولد|توليد|صمّم(?:\s+لي)?\s+صورة|صمم(?:\s+لي)?\s+صورة|أريد(?:\s+أن)?\s*(?:أنشئ|إنشاء|صورة)|اريد(?:\s+أن)?\s*(?:انشئ|انشاء|صورة)|عدّل الصورة|عدل الصورة|تعديل الصورة|ادمج الصور|ارسم صورة|generate an image|create an image|make an image|edit (?:this |the )?image|edit (?:my )?photo|combine (?:these )?photos|merge (?:these )?images|créer une image|générer une image|modifier cette image|erstelle ein bild|bild bearbeiten|crear una imagen|generar una imagen|editar esta imagen)/i.test(latestUserText);
     if (imageIntent) {
       if (!geminiKey && !(cloudflareAccountId && cloudflareApiToken)) return json({ error: "ميزة إنشاء الصور تحتاج إعداد Cloudflare AI أو Gemini على الخادم." }, 503);
       const imageAttachments = requestedAttachments.filter((a: any) => typeof a?.type === "string" && a.type.startsWith("image/"));
