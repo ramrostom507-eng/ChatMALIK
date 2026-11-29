@@ -129,7 +129,7 @@ Deno.serve(async (req: Request) => {
         const videoFileResponse = await fetch(videoUrl, { signal: AbortSignal.timeout(60000) });
         if (!videoFileResponse.ok) return json({ error: "تم إنشاء الفيديو لكن تعذر تنزيل ملف النتيجة." }, 502);
         const videoBytes = new Uint8Array(await videoFileResponse.arrayBuffer());
-        if (!videoBytes.length || videoBytes.length > 50 * 1024 * 1024) return json({ error: "حجم الفيديو الناتج غير صالح أو يتجاوز 50 ميغابايت." }, 413);
+        if (!videoBytes.length || videoBytes.length > 20 * 1024 * 1024) return json({ error: "حجم الفيديو الناتج غير صالح أو يتجاوز 50 ميغابايت." }, 413);
         const videoPath = userData.user.id + "/" + conversationId + "/" + crypto.randomUUID() + "-generated.mp4";
         const { error: videoUploadError } = await supabase.storage.from("chatmalik-attachments").upload(videoPath, videoBytes, { contentType: "video/mp4", upsert: false });
         if (videoUploadError) return json({ error: "تم إنشاء الفيديو لكن تعذر حفظه في مساحة المحادثة." }, 500);
