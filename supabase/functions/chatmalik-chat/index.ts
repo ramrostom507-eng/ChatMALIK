@@ -108,6 +108,42 @@ Deno.serve(async (req: Request) => {
     }
 
     const latestUserText = history[history.length - 1].content || "";
+    if (body?.tool === "video") {
+      if (body?.allow_paid_video !== true) return json({ error: "يلزم تأكيد تكلفة الفيديو قبل التنفيذ." }, 402);
+      if (!cloudflareAccountId || !cloudflareApiToken) return json({ error: "توليد الفيديو غير مهيأ: يلزم إعداد Cloudflare AI على الخادم." }, 503);
+      const prompt = latestUserText.slice(0, 4000);
+      if (!prompt) return json({ error: "اكتب وصف الفيديو أولاً." }, 400);
+      try {
+        const videoResponse = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/run`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${cloudflareApiToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: "pruna/p-video", input: { prompt, duration: 5, resolution: "720p", aspect_ratio: "16:9", draft: true } }),
+          signal: AbortSignal.timeout(180000),
+        });
+        const videoPayload = await videoResponse.json().catch(() => ({}));
+        const videoUrl = videoPayload?.result?.video || videoPayload?.video;
+        if (!videoResponse.ok || typeof videoUrl !== "string" || !videoUrl.startsWith("https://")) {
+          console.error("Cloudflare video generation failed", { status: videoResponse.status, errors: videoPayload?.errors });
+          return json({ error: "تعذر إنشاء الفيديو عبر Cloudflare. لم يتم حفظ أي نتيجة." }, videoResponse.status === 429 ? 429 : 502);
+        }
+        const videoFileResponse = await fetch(videoUrl, { signal: AbortSignal.timeout(60000) });
+        if (!videoFileResponse.ok) return json({ error: "تم إنشاء الفيديو لكن تعذر تنزيل ملف النتيجة." }, 502);
+        const videoBytes = new Uint8Array(await videoFileResponse.arrayBuffer());
+        if (!videoBytes.length || videoBytes.length > 20 * 1024 * 1024) return json({ error: "حجم الفيديو الناتج غير صالح أو يتجاوز 50 ميغابايت." }, 413);
+        const videoPath = userData.user.id + "/" + conversationId + "/" + crypto.randomUUID() + "-generated.mp4";
+        const { error: videoUploadError } = await supabase.storage.from("chatmalik-attachments").upload(videoPath, videoBytes, { contentType: "video/mp4", upsert: false });
+        if (videoUploadError) return json({ error: "تم إنشاء الفيديو لكن تعذر حفظه في مساحة المحادثة." }, 500);
+        const videoAttachment = { name: "ChatMALIK-video.mp4", type: "video/mp4", size: videoBytes.length, path: videoPath };
+        const videoReply = "تم إنشاء الفيديو وحفظه في المحادثة.";
+        const { error: videoMessageError } = await supabase.from("messages").insert({ conversation_id: conversationId, role: "assistant", content: videoReply, attachments: [videoAttachment] });
+        if (videoMessageError) return json({ error: "تم إنشاء الفيديو لكن تعذر حفظه ضمن سجل المحادثة." }, 500);
+        return json({ reply: videoReply, attachments: [videoAttachment], video_provider: "cloudflare", estimated_cost_usd: 0.025 });
+      } catch (error) {
+        console.error("Cloudflare video request failed", error);
+        return json({ error: "تعذر الاتصال بخدمة توليد الفيديو. حاول لاحقاً." }, 503);
+      }
+    }
+
     if (latestUserText.length > 8000) return json({ error: "الرسالة تتجاوز الحد المسموح." }, 413);
 
     // Each authenticated user can read only their own private memory (RLS).
@@ -149,7 +185,7 @@ Deno.serve(async (req: Request) => {
     const imageIntent = body?.tool === "image" ||
       /(?:أنشئ|انشئ|إنشاء|انشاء|اصنع|ولّد|ولد|توليد|صمّم صورة|صمم صورة|عدّل الصورة|عدل الصورة|تعديل الصورة|ادمج الصور|ارسم صورة|generate an image|create an image|make an image|edit (?:this |the )?image|edit (?:my )?photo|combine (?:these )?photos|merge (?:these )?images|créer une image|générer une image|modifier cette image|erstelle ein bild|bild bearbeiten|crear una imagen|generar una imagen|editar esta imagen)/i.test(latestUserText);
     if (imageIntent) {
-      if (!geminiKey) return json({ error: "ميزة إنشاء الصور تحتاج GEMINI_API_KEY. لم يتم تشغيل أي مزود مدفوع بديل." }, 503);
+      if (!geminiKey && !(cloudflareAccountId && cloudflareApiToken)) return json({ error: "ميزة إنشاء الصور تحتاج إعداد Cloudflare AI أو Gemini على الخادم." }, 503);
       const imageAttachments = requestedAttachments.filter((a: any) => typeof a?.type === "string" && a.type.startsWith("image/"));
       const prompt = latestUserText.slice(0, 4000);
       let imageBytes: Uint8Array | null = null;
@@ -172,53 +208,72 @@ Deno.serve(async (req: Request) => {
         parts.push({ inline_data: { mime_type: attachment.type, data: btoa(binary) } });
       }
 
-      let geminiResponse: Response;
-      try {
-        geminiResponse = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent",
-          {
+
+      // Prefer Cloudflare FLUX for text-to-image. Gemini remains the image-edit fallback.
+      if (!imageAttachments.length && cloudflareAccountId && cloudflareApiToken) {
+        try {
+          const cloudflareResponse = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/run/@cf/black-forest-labs/flux-1-schnell`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${cloudflareApiToken}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt, steps: 4 }),
+            signal: AbortSignal.timeout(90000),
+          });
+          const contentType = cloudflareResponse.headers.get("content-type") || "";
+          if (cloudflareResponse.ok) {
+            if (contentType.startsWith("image/")) {
+              imageBytes = new Uint8Array(await cloudflareResponse.arrayBuffer());
+              outputMime = contentType.split(";")[0] || "image/png";
+            } else {
+              const payload = await cloudflareResponse.json().catch(() => ({}));
+              const encoded = payload?.result?.image || payload?.image;
+              if (typeof encoded === "string" && encoded.length) {
+                const binary = atob(encoded);
+                imageBytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) imageBytes[i] = binary.charCodeAt(i);
+                outputMime = "image/png";
+              }
+            }
+            if (imageBytes?.length) imageProvider = "cloudflare";
+          } else {
+            console.warn("Cloudflare image generation failed; trying Gemini fallback", { status: cloudflareResponse.status });
+          }
+        } catch (error) {
+          console.warn("Cloudflare image generation unavailable; trying Gemini fallback", error);
+        }
+      }
+      if (!imageBytes && geminiKey) {
+        let geminiResponse: Response;
+        try {
+          geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent", {
             method: "POST",
             headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ role: "user", parts }],
-              generationConfig: {
-                responseModalities: ["IMAGE"],
-                imageConfig: { aspectRatio: "1:1", imageSize: "1K" },
-              },
-            }),
-          },
-        );
-      } catch (error) {
-        console.error("Gemini image request failed:", error);
-        return json({ error: "تعذر الاتصال بخدمة Gemini للصور. حاول مجدداً لاحقاً." }, 503);
-      }
-
-      const geminiResult = await geminiResponse.json().catch(() => ({}));
-      if (!geminiResponse.ok) {
-        const detail = geminiResult?.error?.message || "رفض Gemini تنفيذ طلب الصورة.";
-        console.error("Gemini image API error:", geminiResponse.status, detail);
-        if (geminiResponse.status === 429) {
-          return json({ error: "تم بلوغ حصة Gemini المجانية. أوقفنا إنشاء الصور لهذا اليوم، ولن يتم تحويل الطلب إلى Cloudflare أو أي مزود مدفوع تلقائياً. حاول مجدداً بعد تجدد الحصة." }, 429);
+            body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "1:1", imageSize: "1K" } } }),
+            signal: AbortSignal.timeout(90000),
+          });
+        } catch (error) {
+          console.error("Gemini image request failed:", error);
+          return json({ error: "تعذر الاتصال بخدمات توليد الصور. حاول مجدداً لاحقاً." }, 503);
         }
-        if (geminiResponse.status === 400 || geminiResponse.status === 403) {
-          return json({ error: "رفض Google طلب الصورة. تحقق من صلاحية GEMINI_API_KEY وإتاحة النموذج في حسابك." }, 502);
+        const geminiResult = await geminiResponse.json().catch(() => ({}));
+        if (!geminiResponse.ok) {
+          console.error("Gemini image API error:", geminiResponse.status, geminiResult?.error?.message || "request failed");
+          if (geminiResponse.status === 429) return json({ error: "نفدت الحصة المجانية المتاحة لمزودي الصور حالياً. لم يتم تشغيل أي مزود مدفوع بديل." }, 429);
+          return json({ error: "تعذر إنشاء الصورة عبر Gemini حالياً." }, 502);
         }
-        return json({ error: "تعذر إنشاء الصورة عبر Gemini حالياً." }, 502);
-      }
-
-      if (!imageBytes) {
         const outputParts = geminiResult?.candidates?.[0]?.content?.parts || [];
         const imagePart = outputParts.find((part: any) => part?.inlineData?.data || part?.inline_data?.data);
         const encoded = imagePart?.inlineData?.data || imagePart?.inline_data?.data;
         outputMime = imagePart?.inlineData?.mimeType || imagePart?.inline_data?.mime_type || "image/png";
         if (typeof encoded !== "string" || !encoded.length) {
           const blockReason = geminiResult?.promptFeedback?.blockReason;
-          return json({ error: blockReason ? "رفض Gemini الطلب بسبب سياسة السلامة: " + blockReason : "لم يُرجع Gemini ملف صورة صالحاً. أعد صياغة الوصف وحاول مجدداً." }, 502);
+          return json({ error: blockReason ? "رفض Gemini الطلب بسبب سياسة السلامة: " + blockReason : "لم يُرجع Gemini ملف صورة صالحاً." }, 502);
         }
         const binary = atob(encoded);
         imageBytes = new Uint8Array(binary.length);
         for (let i = 0; i < binary.length; i++) imageBytes[i] = binary.charCodeAt(i);
+        imageProvider = "gemini";
       }
+      if (!imageBytes) return json({ error: imageAttachments.length ? "تعديل الصور يحتاج مزود Gemini متاحاً حالياً." : "خدمات توليد الصور غير متاحة حالياً. تحقق من إعداد Cloudflare AI أو Gemini." }, 503);
 
       const extension = outputMime.includes("jpeg") || outputMime.includes("jpg") ? "jpg" : outputMime.includes("webp") ? "webp" : "png";
       const imagePath = userData.user.id + "/" + conversationId + "/" + crypto.randomUUID() + "-generated." + extension;
