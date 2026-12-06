@@ -49,9 +49,15 @@ export function selectGroqModel(task, configured = {}) {
     reasoning: "openai/gpt-oss-120b",
     coding: "openai/gpt-oss-120b",
     vision: "qwen/qwen3.8-27b",
+    translation: "openai/gpt-oss-120b",
+    writing: "openai/gpt-oss-120b",
+    math: "openai/gpt-oss-120b",
+    summarization: "openai/gpt-oss-120b",
+    research: "openai/gpt-oss-120b",
   };
-  const candidate = configured[task]?.trim();
-  return candidate && /^[a-zA-Z0-9._/-]{3,120}$/.test(candidate) ? candidate : defaults[task];
+  const candidate = typeof configured[task] === "string" ? configured[task].trim() : "";
+  if (candidate && /^[a-zA-Z0-9._/-]{3,120}$/.test(candidate)) return candidate;
+  return defaults[task] || defaults.general;
 }
 
 
