@@ -37,7 +37,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Install Java
         uses: actions/setup-java@v4
@@ -52,7 +51,7 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install locked dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Generate Android project
         run: npx cap add android
