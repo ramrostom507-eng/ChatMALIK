@@ -33,7 +33,7 @@ Run the **Build ChatMALIK Android Store Bundle** workflow manually and set a new
 3. If this is a personal developer account created after 13 November 2023, Google Play currently requires a closed test with at least 12 opted-in testers continuously for 14 days before applying for production access.
 4. Complete the Play Console Data safety, App access, content rating, target audience, ads declaration, developer contact, app category and store listing accurately.
 5. Provide an active reviewer/demo account if the app requires login.
-6. Confirm the developer contact email shown in the store listing. The privacy policy refers users to this contact for non-deletion privacy inquiries.
+6. Confirm the developer contact email shown in the store listing and use support.html as the public support URL. The privacy policy refers users to this contact for non-deletion privacy inquiries.
 7. Review AI provider data-processing terms and retention settings for every provider enabled in production. The privacy policy discloses Supabase and the configured AI/gateway routes; verify the exact active provider configuration before submitting.
 8. Verify the privacy policy and external account-deletion page are publicly reachable over HTTPS after this branch is merged and deployed.
 
