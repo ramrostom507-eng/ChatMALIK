@@ -503,7 +503,7 @@ ${memoryInstructions}`;
         groqFailureMessage = error instanceof Error ? error.message : "تعذر الاتصال بخدمة Groq.";
         console.warn("Groq request failed; attempting Gemini fallback.");
       }
- else if (!result.output?.length) {
+    } else if (!result.output?.length) {
       groqFailureStatus = groqFailureStatus || 503;
       groqFailureMessage = groqFailureMessage || "لم يتم إعداد مزود Groq احتياطي.";
     }
