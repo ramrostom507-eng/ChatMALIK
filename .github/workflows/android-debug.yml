@@ -81,10 +81,51 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace --console=plain --max-workers=2 assembleDebug
 
-      - name: Upload ChatMALIK test APK
+      - name: Generate temporary CI-only upload key
+        if: github.ref == 'refs/heads/agent-tools-foundation'
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/chatmalik-ci-test.jks" \
+            -alias chatmalik-ci-test \
+            -keyalg RSA -keysize 2048 -validity 3650 \
+            -storepass ci-test-password -keypass ci-test-password \
+            -dname "CN=ChatMALIK CI Test, OU=CI, O=ChatMALIK, L=Test, ST=Test, C=US"
+
+      - name: Configure API 36 and temporary release signing
+        if: github.ref == 'refs/heads/agent-tools-foundation'
+        env:
+          ANDROID_UPLOAD_KEYSTORE: ${{ runner.temp }}/chatmalik-ci-test.jks
+          ANDROID_UPLOAD_STORE_PASSWORD: ci-test-password
+          ANDROID_UPLOAD_KEY_ALIAS: chatmalik-ci-test
+          ANDROID_UPLOAD_KEY_PASSWORD: ci-test-password
+          ANDROID_VERSION_NAME: 1.0.0
+          ANDROID_VERSION_CODE: 1
+        run: node scripts/patch-android-release.mjs
+
+      - name: Build CI-only release AAB and APK
+        if: github.ref == 'refs/heads/agent-tools-foundation'
+        working-directory: android
+        run: ./gradlew --no-daemon --stacktrace --console=plain --max-workers=2 bundleRelease assembleRelease
+
+      - name: Verify temporary release bundle
+        if: github.ref == 'refs/heads/agent-tools-foundation'
+        run: |
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          VERIFY_OUTPUT="$(jarsigner -verify -verbose "$AAB" 2>&1)"
+          echo "$VERIFY_OUTPUT" | grep -qi "jar verified"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
+          echo "$BADGING" | grep -q "name='com.wowmarket.chatmalik'"
+          echo "$BADGING" | grep -q "targetSdkVersion:'36'"
+
+      - name: Upload ChatMALIK QA artifacts (CI key — NOT FOR STORE)
         uses: actions/upload-artifact@v4
         with:
-          name: ChatMALIK-Android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: ChatMALIK-Android-QA-not-for-store
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
