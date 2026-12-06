@@ -23,7 +23,7 @@ if (!/^[0-9A-Za-z][0-9A-Za-z.+_-]{0,49}$/.test(versionName)) {
 let gradle = await readFile(gradlePath, 'utf8');
 function findBlock(source, openingPattern) {
   const match = openingPattern.exec(source);
-  if (!match) throw new Error('Could not locate Android Gradle block.');
+  if (!match) throw new Error('Could not locate Android Gradle block for ' + openingPattern + '. Source preview: ' + source.slice(0, 500));
   const open = source.indexOf('{', match.index);
   let depth = 0;
   for (let i = open; i < source.length; i++) {
