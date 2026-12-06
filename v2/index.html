@@ -10,6 +10,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -54,8 +57,8 @@
         <div class="composer-wrap">
           <div class="attachment-preview" id="attachmentPreview"></div>
           <div class="composer">
-            <button class="composer-icon" id="attachButton" title="إرفاق صورة أو ملف نصي" aria-label="إرفاق">＋</button>
-            <input id="filePicker" type="file" accept="image/*,.txt,.md,.csv,.json,.xml,.html" multiple hidden>
+            <button class="composer-icon" id="attachButton" title="إرفاق صورة أو ملف (بما في ذلك PDF وWord وExcel)" aria-label="إرفاق">＋</button>
+            <input id="filePicker" type="file" accept="image/*,.txt,.md,.csv,.json,.xml,.html,.pdf,.docx,.xlsx,.xls" multiple hidden>
             <textarea id="prompt" rows="1" placeholder="اكتب رسالتك إلى ChatMALIK..." aria-label="رسالتك"></textarea>
             <button class="composer-icon" id="dictationButton" title="إملاء صوتي" aria-label="إملاء صوتي">🎙</button>
             <button class="composer-icon voice-button" id="voiceButton" title="بدء محادثة صوتية" aria-label="محادثة صوتية">◖))</button>
