@@ -466,8 +466,20 @@ ${memoryInstructions}`;
       try {
         const agentResult = await runGroqToolConversation(groqKey, instructions, responseInput, supabase, userData.user.id);
         if (agentResult.errorStatus) {
-          groqFailureStatus = agentResult.errorStatus;
-          groqFailureMessage = "تعذر إكمال الطلب عبر Groq.";
+          console.warn("Groq tool-calling unavailable; retrying the existing Responses API.", { status: agentResult.errorStatus });
+          const fallbackResponse = await fetch("https://api.groq.com/openai/v1/responses", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + groqKey, "Content-Type": "application/json" },
+            body: JSON.stringify({ model, instructions, input: responseInput, max_output_tokens: 900 }),
+            signal: AbortSignal.timeout(45000),
+          });
+          const fallbackPayload = await fallbackResponse.json().catch(() => ({}));
+          if (fallbackResponse.ok && Array.isArray(fallbackPayload?.output)) {
+            result = fallbackPayload;
+          } else {
+            groqFailureStatus = fallbackResponse.status || agentResult.errorStatus;
+            groqFailureMessage = "تعذر إكمال الطلب عبر واجهة Groq الأساسية والاحتياطية.";
+          }
         } else if (agentResult.text) {
           result = { output: [{ content: [{ type: "output_text", text: agentResult.text }] }] };
         } else {
@@ -475,9 +487,24 @@ ${memoryInstructions}`;
           groqFailureMessage = "وصل رد فارغ من محرك الأدوات.";
         }
       } catch (error) {
-        groqFailureStatus = 503;
-        groqFailureMessage = error instanceof Error ? error.message : "تعذر الاتصال بمحرك الأدوات.";
-        console.warn("Groq tool conversation failed; attempting Gemini fallback.");
+        console.warn("Groq tool conversation failed; retrying the existing Responses API.", error);
+        try {
+          const fallbackResponse = await fetch("https://api.groq.com/openai/v1/responses", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + groqKey, "Content-Type": "application/json" },
+            body: JSON.stringify({ model, instructions, input: responseInput, max_output_tokens: 900 }),
+            signal: AbortSignal.timeout(45000),
+          });
+          const fallbackPayload = await fallbackResponse.json().catch(() => ({}));
+          if (fallbackResponse.ok && Array.isArray(fallbackPayload?.output)) result = fallbackPayload;
+          else {
+            groqFailureStatus = fallbackResponse.status || 503;
+            groqFailureMessage = "تعذر الاتصال بمحرك الأدوات أو واجهة Groq الأساسية.";
+          }
+        } catch (fallbackError) {
+          groqFailureStatus = 503;
+          groqFailureMessage = fallbackError instanceof Error ? fallbackError.message : "تعذر الاتصال بخدمات Groq.";
+        }
       }
     } else if (!result.output?.length && groqKey) {
       try {
