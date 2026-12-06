@@ -28,7 +28,7 @@ export function buildImagePrompt(userText) {
 export function classifyTask(text, hasImage) {
   if (hasImage) return "vision";
   const value = typeof text === "string" ? text : "";
-  if (/(?:اكتب\\s+(?:كود|دالة|برنامج|سكريبت)|برمج|برمجة|كود|دالة|سكريبت|خطأ برمجي|debug|refactor|implement|code|function|class|sql|typescript|javascript|python|java|rust|compiler|stack trace|syntax error)/i.test(value)) return "coding";
+  if (/(?:اكتب\s+(?:كود|دالة|برنامج|سكريبت)|برمج|برمجة|كود|دالة|سكريبت|خطأ برمجي|debug|refactor|implement|code|function|class|sql|typescript|javascript|python|java|rust|compiler|stack trace|syntax error)/i.test(value)) return "coding";
   if (/(?:حلّل|حلل|قارن|استنتج|برهن|خطوة بخطوة|بالتفصيل|لماذا|كيف يمكن|خطة|استراتيجية|reason|analy[sz]e|compare|prove|derive|step by step|architecture|trade.?off)/i.test(value)) return "reasoning";
   return "general";
 }
