@@ -51,10 +51,13 @@ if (!/\bsigningConfigs\s*\{/.test(android)) {
   const buildTypes = findBlock(android, /\bbuildTypes\s*\{/);
   android = android.slice(0, buildTypes.start) + signing + android.slice(buildTypes.start);
 }
-const releaseBlock = findBlock(android, /\brelease\s*\{/);
-let release = android.slice(releaseBlock.start + 1, releaseBlock.end);
+const buildTypesBlock = findBlock(android, /\bbuildTypes\s*\{/);
+let buildTypes = android.slice(buildTypesBlock.start + 1, buildTypesBlock.end);
+const releaseBlock = findBlock(buildTypes, /\brelease\s*\{/);
+let release = buildTypes.slice(releaseBlock.start + 1, releaseBlock.end);
 if (!/\bsigningConfig\s+signingConfigs\.release/.test(release)) release = '\n            signingConfig signingConfigs.release\n' + release;
-android = android.slice(0, releaseBlock.start + 1) + release + android.slice(releaseBlock.end);
+buildTypes = buildTypes.slice(0, releaseBlock.start + 1) + release + buildTypes.slice(releaseBlock.end);
+android = android.slice(0, buildTypesBlock.start + 1) + buildTypes + android.slice(buildTypesBlock.end);
 gradle = gradle.slice(0, androidBlock.start + 1) + android + gradle.slice(androidBlock.end);
 
 await writeFile(gradleUrl, gradle);
