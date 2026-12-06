@@ -11,13 +11,13 @@
   "dependencies": {
     "@capacitor/android": "8.6.2",
     "@capacitor/core": "8.6.2",
-    "@capgo/capacitor-speech-recognition": "^8.6.0",
-    "@capacitor-community/text-to-speech": "^8.0.2",
-    "@supabase/supabase-js": "^2.119.2"
+    "@capgo/capacitor-speech-recognition": "8.6.0",
+    "@capacitor-community/text-to-speech": "8.0.2",
+    "@supabase/supabase-js": "2.119.2"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.2",
-    "esbuild": "^0.25.12",
-    "sharp": "^0.34.5"
+    "esbuild": "0.25.12",
+    "sharp": "0.34.5"
   }
 }
