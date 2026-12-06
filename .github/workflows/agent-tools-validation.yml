@@ -21,8 +21,15 @@ jobs:
         with:
           deno-version: v2.x
       - name: Check browser JavaScript syntax
-        run: node --check v2/app.js
+        run: |
+          node --check v2/app.js
+          node --check scripts/patch-android-manifest.mjs
+          node --check scripts/patch-android-release.mjs
+          node --check scripts/generate-android-icons.mjs
+          node scripts/check-inline-js.mjs
       - name: Install npm dependencies for Deno type checking
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Check Supabase Edge Function types
-        run: deno check --node-modules-dir=auto supabase/functions/chatmalik-chat/index.ts
+        run: |
+          deno check --node-modules-dir=auto supabase/functions/chatmalik-chat/index.ts
+          deno check --node-modules-dir=auto supabase/functions/account-delete/index.ts
