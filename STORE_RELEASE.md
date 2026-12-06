@@ -41,11 +41,12 @@ Run the **Build ChatMALIK Android Store Bundle** workflow manually and set a new
 
 - Personal information: email address and account identifier.
 - User content: chat messages, files, images and documents the user submits.
-- App activity: app opens, sign-ins and messages sent.
-- Device/other identifiers: random visitor and session identifiers and platform label.
+- App activity: optional app-open, sign-in and message-sent events, collected only after the user opts in; the event payload does not contain message text.
+- Device/other identifiers: random visitor and session identifiers and platform label, created only after analytics consent; signed-in events also carry the account ID.
 - Audio: microphone access is used only for voice features; verify the speech-recognition provider's handling and declare it accurately.
 - Data recipients: Supabase and the AI model provider / processing gateway selected for a request (potentially Groq, Gemini, Cloudflare and OCTOPUS).
 - No advertising SDK is intentionally integrated in the current app. Re-check the final dependency and SDK inventory before declaration.
+- Analytics consent: explicit opt-in prompt, decline option and a settings control to withdraw consent.
 - Account deletion: in-app settings and an external web deletion page; verify both end-to-end before submission.
 
 ## iOS / Apple App Store
