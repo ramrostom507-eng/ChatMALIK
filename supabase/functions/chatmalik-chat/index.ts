@@ -541,7 +541,18 @@ ${memoryInstructions}`;
           .join("\n")
           .trim();
         if (searchResponse.ok && searchText) {
-          result = { output: [{ content: [{ type: "output_text", text: searchText }] }] };
+          const groundingChunks = searchPayload?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+          const groundingSources = groundingChunks
+            .map((chunk: any) => chunk?.web)
+            .filter((source: any) => typeof source?.uri === "string" && /^https?:\\/\\//i.test(source.uri))
+            .slice(0, 6);
+          const sourceList = groundingSources.length
+            ? "\\n\\nالمصادر:\\n" + groundingSources.map((source: any, index: number) =>
+                (index + 1) + ". " + String(source.title || source.uri).slice(0, 180) + " — " + source.uri
+              ).join("\\n")
+            : "";
+          const groundedReply = searchText + sourceList;
+          result = { output: [{ content: [{ type: "output_text", text: groundedReply }] }] };
           provider = "gemini";
         } else {
           console.warn("Gemini Google Search unavailable; trying the configured Groq search route.", {
