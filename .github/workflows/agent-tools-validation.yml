@@ -22,5 +22,7 @@ jobs:
           deno-version: v2.x
       - name: Check browser JavaScript syntax
         run: node --check v2/app.js
+      - name: Install npm dependencies for Deno type checking
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Check Supabase Edge Function types
         run: deno check supabase/functions/chatmalik-chat/index.ts
