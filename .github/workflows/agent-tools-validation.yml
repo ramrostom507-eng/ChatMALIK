@@ -2,9 +2,9 @@ name: Agent tools validation
 
 on:
   pull_request:
-    branches: ["main"]
+    branches: ["main", "agent-tools-foundation"]
   push:
-    branches: ["agent-tools-foundation"]
+    branches: ["agent-tools-foundation", "feat/ai-brain-orchestrator-v1"]
 
 permissions:
   contents: read
@@ -23,6 +23,9 @@ jobs:
       - name: Check browser JavaScript syntax
         run: |
           node --check v2/app.js
+          node --check supabase/functions/chatmalik-chat/ai-routing.mjs
+          node --check scripts/test-ai-routing.mjs
+          node scripts/test-ai-routing.mjs
           node --check scripts/patch-android-manifest.mjs
           node --check scripts/patch-android-release.mjs
           node --check scripts/test-android-release-patch.mjs
