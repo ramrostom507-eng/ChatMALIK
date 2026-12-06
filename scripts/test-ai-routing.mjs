@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildImagePrompt, classifyTask, isImageGenerationIntent, selectGroqModel, selectGeminiModel, trimConversationHistory } from "../supabase/functions/chatmalik-chat/ai-routing.mjs";
+import { buildImagePrompt, classifyTask, extractExactImageText, isImageGenerationIntent, selectGroqModel, selectGeminiModel, trimConversationHistory } from "../supabase/functions/chatmalik-chat/ai-routing.mjs";
 
 const imageCases = [
   ["image", "anything", true],
@@ -24,6 +24,10 @@ const prompt = buildImagePrompt("إنشاء صورة مكتب فخم باسم ر
 assert.match(prompt, /رستم/);
 assert.match(prompt, /original image/);
 assert.match(prompt, /بشكل فخم/);
+assert.match(prompt, /app will typeset the exact requested name/);
+assert.equal(extractExactImageText("إنشاء صورة مكتب فخم باسم رستم بشكل فخم"), "رستم");
+assert.equal(extractExactImageText("صمم شعار مكتوب \u00abواتيلغرام\u00bb"), "واتيلغرام");
+assert.equal(extractExactImageText("أنشئ صورة مكتب فخم بدون كتابة"), null);
 assert.equal(classifyTask("حلل هذه الخطة خطوة بخطوة", false), "reasoning");
 assert.equal(classifyTask("اكتب دالة JavaScript", false), "coding");
 assert.equal(classifyTask("اكتب لي رسالة رسمية", false), "general");
