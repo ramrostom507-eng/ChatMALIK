@@ -145,6 +145,13 @@ jobs:
           IPA="$(find "$RUNNER_TEMP/ios-export" -maxdepth 1 -type f -name '*.ipa' | head -n 1)"
           test -n "$IPA"
           test -s "$IPA"
+          mkdir -p "$RUNNER_TEMP/ipa-check"
+          unzip -q "$IPA" -d "$RUNNER_TEMP/ipa-check"
+          APP_PATH="$(find "$RUNNER_TEMP/ipa-check/Payload" -maxdepth 1 -type d -name '*.app' | head -n 1)"
+          test -n "$APP_PATH"
+          codesign --verify --deep --strict "$APP_PATH"
+          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP_PATH/Info.plist")"
+          test "$BUNDLE_ID" = "com.wowmarket.chatmalik"
           shasum -a 256 "$IPA" | tee ios-release-sha256.txt
           mkdir -p ios-release-output
           cp "$IPA" ios-release-output/ChatMALIK.ipa
