@@ -28,7 +28,7 @@ function findBlock(source, openingPattern) {
   let depth = 0;
   for (let i = open; i < source.length; i++) {
     if (source[i] === '{') depth++;
-    else if (source[i] === '}' && --depth === 0) return { start: open, end: i };
+    else if (source[i] === '}' && --depth === 0) return { matchStart: match.index, start: open, end: i };
   }
   throw new Error('Unclosed Android Gradle block.');
 }
@@ -58,7 +58,7 @@ const releaseSigning = `
 const signingConfigsBlock = /\bsigningConfigs\s*\{/;
 if (!signingConfigsBlock.test(android)) {
   const buildTypes = findBlock(android, /\bbuildTypes\s*\{/);
-  android = android.slice(0, buildTypes.start) + '\n    signingConfigs {\n' + releaseSigning + '\n    }\n' + android.slice(buildTypes.start);
+  android = android.slice(0, buildTypes.matchStart) + '\n    signingConfigs {\n' + releaseSigning + '\n    }\n' + android.slice(buildTypes.matchStart);
 } else {
   const signingBlock = findBlock(android, signingConfigsBlock);
   let configs = android.slice(signingBlock.start + 1, signingBlock.end);
