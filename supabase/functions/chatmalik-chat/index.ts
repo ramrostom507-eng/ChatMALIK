@@ -188,10 +188,14 @@ Deno.serve(async (req: Request) => {
       if (!geminiKey && !(cloudflareAccountId && cloudflareApiToken)) return json({ error: "ميزة إنشاء الصور تحتاج إعداد Cloudflare AI أو Gemini على الخادم." }, 503);
       const imageAttachments = requestedAttachments.filter((a: any) => typeof a?.type === "string" && a.type.startsWith("image/"));
       const prompt = latestUserText.slice(0, 4000);
+      // Keep generated artwork free of model-drawn pseudo-text. Text rendering inside
+      // diffusion images is unreliable, especially for Arabic and other RTL scripts.
+      // Reserve clean space instead; accurate typography should be typeset separately.
+      const imagePrompt = prompt + "\n\nImage quality instruction: Do not render any text, letters, words, numbers, pseudo-writing, captions, labels, logos, signatures, or watermarks anywhere in the image. Keep signs, screens, papers, books, posters, and other text-bearing surfaces blank or visually neutral. If the requested design would normally contain wording, leave a clean, uncluttered area for accurate text to be added separately. Prioritize the requested visual subject and composition.";
       let imageBytes: Uint8Array | null = null;
       let outputMime = "image/png";
       let imageProvider = "gemini";
-      const parts: any[] = [{ text: prompt }];
+      const parts: any[] = [{ text: imagePrompt }];
 
       for (const attachment of imageAttachments) {
         const { data: signed, error: signedErr } = await supabase.storage
@@ -215,7 +219,7 @@ Deno.serve(async (req: Request) => {
           const cloudflareResponse = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/run/@cf/black-forest-labs/flux-1-schnell`, {
             method: "POST",
             headers: { Authorization: `Bearer ${cloudflareApiToken}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ prompt, steps: 4 }),
+            body: JSON.stringify({ prompt: imagePrompt, steps: 4 }),
             signal: AbortSignal.timeout(90000),
           });
           const contentType = cloudflareResponse.headers.get("content-type") || "";
