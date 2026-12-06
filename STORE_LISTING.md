@@ -37,7 +37,7 @@ ChatMALIK is an AI assistant for conversations, web research and working with do
 - Create images when the configured provider is available.
 - Use voice input and listen to assistant replies.
 - Save conversations to your account and return to them later.
-- Manage privacy settings and request account deletion in the app or on the web.
+- Choose whether to share optional usage analytics, manage privacy settings and request account deletion in the app or on the web.
 
 An internet connection and an account are required for saved conversations and AI features. Prompts and files you choose to attach may be processed by the AI providers configured for the service. Read the privacy policy before use.
 
