@@ -92,7 +92,7 @@ async function runGroqToolConversation(apiKey: string, instructions: string, his
         const args = JSON.parse(call?.function?.arguments || "{}");
         output = await executeAssistantTool(name, args, supabase, userId);
       } catch (error) {
-        output = { error: error instanceof Error ? error.message : "تعذر تنفيذ أداة القراءة." };
+        output = { error: String(error) };
       }
       messages.push({ role: "tool", tool_call_id: callId, content: JSON.stringify(output).slice(0, 9000) });
     }
@@ -458,7 +458,7 @@ ${memoryInstructions}`;
       } catch (error) {
         console.warn("Cloudflare Workers AI request failed; trying configured fallback providers.", error);
         groqFailureStatus = 503;
-        groqFailureMessage = error instanceof Error ? error.message : "Cloudflare Workers AI connection failed.";
+        groqFailureMessage = String(error);
       }
     }
 
@@ -503,7 +503,7 @@ ${memoryInstructions}`;
           }
         } catch (fallbackError) {
           groqFailureStatus = 503;
-          groqFailureMessage = fallbackError instanceof Error ? fallbackError.message : "تعذر الاتصال بخدمات Groq.";
+          groqFailureMessage = String(fallbackError);
         }
       }
     } else if (!result.output?.length && groqKey) {
@@ -527,7 +527,7 @@ ${memoryInstructions}`;
         }
       } catch (error) {
         groqFailureStatus = 503;
-        groqFailureMessage = error instanceof Error ? error.message : "تعذر الاتصال بخدمة Groq.";
+        groqFailureMessage = String(error);
         console.warn("Groq request failed; attempting Gemini fallback.");
       }
     } else if (!result.output?.length) {
