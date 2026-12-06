@@ -47,6 +47,9 @@ const edgeFunction = readFileSync(new URL("../supabase/functions/chatmalik-chat/
 assert.match(edgeFunction, /tools:\s*\[\{\s*google_search:\s*\{\}\s*\}\]/);
 assert.match(edgeFunction, /body\?\.tool === "web"/);
 assert.match(edgeFunction, /groundingMetadata\?\.groundingChunks/);
+assert.match(edgeFunction, /name: "save_my_memory"/);
+assert.match(edgeFunction, /explicitRequest/);
+assert.match(edgeFunction, /onConflict: "user_id"/);
 assert.match(edgeFunction, /const groundedReply = searchText \+ sourceList/);
 assert.match(edgeFunction, /client-side confirmation flag is not proof of payment/);
 assert.match(edgeFunction, /توليد الفيديو غير متاح مؤقتاً/);
