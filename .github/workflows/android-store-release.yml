@@ -59,7 +59,7 @@ jobs:
         run: |
           missing=0
           for name in KEYSTORE_B64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then echo "::error::Missing required GitHub secret for \${name}"; missing=1; fi
+            if [ -z "${!name}" ]; then echo "::error::Missing required GitHub secret for ${name}"; missing=1; fi
           done
           if [ "$missing" -ne 0 ]; then
             echo "::error::Create the four ANDROID_UPLOAD_* repository secrets described in STORE_RELEASE.md."
