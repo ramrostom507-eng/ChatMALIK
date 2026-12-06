@@ -60,7 +60,7 @@ Run the **Build ChatMALIK Android Store Bundle** workflow manually and set a new
 
 ## Release blockers
 
-- Commit a reviewed npm lockfile. The current repository does not yet include package-lock.json, so builds currently resolve compatible dependency versions at build time.
+- Review and resolve any high-severity npm audit findings before the public store build; CI now audits the committed package lock.
 - Owner-controlled Android upload keystore and four GitHub secrets.
 - Enable Supabase leaked-password protection in Auth settings before public launch; the current security advisor reports it is disabled.
 - Review and apply `supabase/migrations/20261206000100_optimize_user_memory_rls.sql` after database change approval; it optimizes RLS evaluation for user memories and the admin-record read policy. It has not been applied to production.
