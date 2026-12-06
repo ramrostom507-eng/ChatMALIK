@@ -9,6 +9,10 @@ on:
       - agent-tools-foundation
     paths:
       - 'index.html'
+      - 'privacy.html'
+      - 'delete-account.html'
+      - 'support.html'
+      - 'service-worker.js'
       - 'manifest.webmanifest'
       - 'icons/**'
       - 'package.json'
