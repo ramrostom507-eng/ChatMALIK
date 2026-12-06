@@ -101,7 +101,7 @@ jobs:
           BUILD_NUMBER: ${{ inputs.build_number }}
         run: |
           xcodebuild \
-            -workspace ios/App/App.xcworkspace \
+            -project ios/App/App.xcodeproj \
             -scheme App \
             -configuration Release \
             -destination 'generic/platform=iOS' \
