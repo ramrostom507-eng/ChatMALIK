@@ -62,5 +62,6 @@ assert.match(activeChatHtml, /id="assistantStyle"/);
 assert.match(activeChatHtml, /id="answerLength"/);
 assert.match(activeChatUi, /preferences:\{style:assistantStyle,length:answerLength\}/);
 assert.match(activeChatUi, /overlay_text/);
-assert.match(activeChatHtml, /value="video" disabled/);\nassert.doesNotMatch(activeChatUi, /allow_paid_video/);
+assert.match(activeChatHtml, /value="video" disabled/);
+assert.doesNotMatch(activeChatUi, /allow_paid_video/);
 console.log("AI routing tests passed (expanded image intent regression suite).");
