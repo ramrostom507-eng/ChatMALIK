@@ -51,7 +51,7 @@ jobs:
           fi
 
       - name: Install npm dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci
 
       - name: Generate iOS project
         run: npx cap add ios
