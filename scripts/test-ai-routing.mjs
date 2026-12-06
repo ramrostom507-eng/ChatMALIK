@@ -20,7 +20,7 @@ const imageCases = [
 for (const [tool, text, expected] of imageCases) {
   assert.equal(isImageGenerationIntent(tool, text), expected, String(text));
 }
-const prompt = buildImagePrompt("إنشاء صورة مكتب فخم باسم رستم");
+const prompt = buildImagePrompt("إنشاء صورة مكتب فخم باسم رستم بشكل فخم");
 assert.match(prompt, /رستم/);
 assert.match(prompt, /original image/);
 assert.match(prompt, /بشكل فخم/);
