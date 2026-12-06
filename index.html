@@ -12,6 +12,8 @@
 <link rel="apple-touch-icon" href="./icons/icon.svg">
 <title>ChatMALIK — مساعدك الذكي</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
 <style>
 :root{color-scheme:light;--bg:#ffffff;--panel:#ffffff;--panel2:#f3f5f8;--line:#e2e6ec;--text:#202124;--muted:#667085;--gold:#d8b56d;--blue:#3478c8}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#182944 0,#0b1220 55%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;min-height:100vh}
@@ -163,7 +165,7 @@ body.light-theme .plus-btn{background:#eef4fb!important;color:#245b91!important;
 <button class="attach-btn icon-button" id="voiceChat" type="button" aria-label="محادثة صوتية" title="محادثة صوتية" aria-pressed="false">◖))<span id="voiceChatLabel" class="sr-only">محادثة صوتية</span></button>
 <input id="imageInput" type="file" accept="image/*" multiple hidden>
 <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
-<input id="fileInput" type="file" accept=".pdf,.txt,.csv,.md,.json,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf,.odt,.html,.xml" multiple hidden>
+<input id="fileInput" type="file" accept=".pdf,.txt,.csv,.md,.json,.docx,.xlsx,.html,.xml" multiple hidden>
 </div>
 <div class="tools-panel" id="toolsPanel">
 <button class="tool-btn" type="button" data-tool="web">🌐 <span id="webToolLabel">البحث على الإنترنت</span></button>
@@ -193,7 +195,7 @@ body.light-theme .plus-btn{background:#eef4fb!important;color:#245b91!important;
 </div>
 <div class="admin-daily"><b>نشاط آخر 14 يوماً</b><div class="admin-daily-list" id="adminDailyActivity"></div></div>
 <p class="admin-note" id="nativeInstallStatus">تنزيلات APK تُقرأ من ملفات الإصدارات العامة على GitHub. قياس Android يسجل أول فتح فريد للتطبيق؛ ولا يحسب من نزّل الملف ولم يفتحه.</p>
-<h3>المديرون</h3><div class="admin-list" id="adminList"></div><div class="admin-actions"><button id="addAdmin" type="button">＋ إضافة مدير</button><button id="refreshAdmin" type="button">تحديث الإحصائيات</button></div><p class="admin-note">الزوار المميزون محسوبون بمعرّف متصفح مجهول؛ قد يُحسب الشخص نفسه أكثر من مرة إذا استخدم أجهزة أو متصفحات مختلفة أو حذف بيانات التصفح. الحسابات المسجلة لا تعني عدد الزوار.</p><div class="status" id="adminStatus"></div></div></div>\n<div class="settings-panel" id="settingsPanel"><div class="settings-card"><div class="settings-head"><h2 style="margin:0">إعدادات ChatMALIK</h2><button class="ghost" id="settingsClose" type="button">إغلاق ✕</button></div><div class="settings-grid"><label class="settings-field">أسلوب المساعد<select id="prefStyle"><option value="balanced">متوازن وودود</option><option value="professional">احترافي ورسمي</option><option value="friendly">ودود وبسيط</option><option value="creative">إبداعي ومبتكر</option></select></label><label class="settings-field">طول الإجابة<select id="prefLength"><option value="balanced">متوسطة</option><option value="concise">مختصرة</option><option value="detailed">مفصلة</option></select></label><label class="settings-field">مظهر التطبيق<select id="prefTheme"><option value="light">أبيض</option></select></label><label class="settings-field">لغة الواجهة<select id="prefLanguage"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="tr">Türkçe</option><option value="it">Italiano</option><option value="pt">Português</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option></select></label><p class="settings-help">تُحفظ هذه التفضيلات في بيانات حسابك لتبقى معك عند تسجيل الدخول من جهاز آخر. خيارات الذاكرة المتقدمة والصوت وإدارة البيانات ستُفعّل بعد تجهيز وظائفها الفعلية.</p><button class="settings-save" id="settingsSave" type="button">حفظ الإعدادات</button><div class="status" id="settingsStatus"></div></div></div></div>
+<h3>المديرون</h3><div class="admin-list" id="adminList"></div><div class="admin-actions"><button id="addAdmin" type="button">＋ إضافة مدير</button><button id="refreshAdmin" type="button">تحديث الإحصائيات</button></div><p class="admin-note">الزوار المميزون محسوبون بمعرّف متصفح مجهول؛ قد يُحسب الشخص نفسه أكثر من مرة إذا استخدم أجهزة أو متصفحات مختلفة أو حذف بيانات التصفح. الحسابات المسجلة لا تعني عدد الزوار.</p><div class="status" id="adminStatus"></div></div></div>\n<div class="settings-panel" id="settingsPanel"><div class="settings-card"><div class="settings-head"><h2 style="margin:0">إعدادات ChatMALIK</h2><button class="ghost" id="settingsClose" type="button">إغلاق ✕</button></div><div class="settings-grid"><label class="settings-field">أسلوب المساعد<select id="prefStyle"><option value="balanced">متوازن وودود</option><option value="professional">احترافي ورسمي</option><option value="friendly">ودود وبسيط</option><option value="creative">إبداعي ومبتكر</option></select></label><label class="settings-field">طول الإجابة<select id="prefLength"><option value="balanced">متوسطة</option><option value="concise">مختصرة</option><option value="detailed">مفصلة</option></select></label><label class="settings-field">مظهر التطبيق<select id="prefTheme"><option value="light">أبيض</option></select></label><label class="settings-field">لغة الواجهة<select id="prefLanguage"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="tr">Türkçe</option><option value="it">Italiano</option><option value="pt">Português</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option></select></label><p class="settings-help">تُحفظ هذه التفضيلات في بيانات حسابك لتبقى معك عند تسجيل الدخول من جهاز آخر. خيارات الذاكرة المتقدمة والصوت وإدارة البيانات ستُفعّل بعد تجهيز وظائفها الفعلية.</p><button class="settings-save" id="settingsSave" type="button">حفظ الإعدادات</button><div class="status" id="settingsStatus"></div><div class="settings-help" style="margin-top:16px"><b>الخصوصية وإدارة الحساب</b><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px"><a href="./privacy.html">سياسة الخصوصية</a><a href="./delete-account.html">طلب حذف الحساب عبر الويب</a></div></div><div style="border-top:1px solid #dfe4ea;padding-top:14px;margin-top:12px"><button class="settings-save" id="deleteAccountButton" type="button" style="background:#a83232;color:#fff;border-color:#a83232">حذف حسابي وجميع بياناتي</button><p class="settings-help">الحذف نهائي ويزيل المحادثات والملفات المرتبطة بالحساب. سيُطلب منك تأكيد كلمة المرور.</p></div></div></div></div>
 <div class="integrations-panel" id="integrationsPanel"><div class="integrations-card"><div class="integrations-head"><div><h2 style="margin:0">مركز تطبيقات ChatMALIK</h2><small style="color:#9aabc2">اربط خدماتك المفضلة بمساعدك الذكي</small></div><button class="ghost" id="integrationsClose" type="button">إغلاق ✕</button></div><p class="integrations-intro">من هنا ستدير اتصالاتك الخارجية وتحدد ما تسمح لـ ChatMALIK بالوصول إليه. لن يتم ربط أي حساب أو منح صلاحية دون موافقتك الصريحة.</p><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0"><button class="integration-connect" id="testOctopusConnection" type="button">اختبار اتصال OCTOPUS</button><span id="octopusHealthStatus" role="status" aria-live="polite" style="font-size:13px;color:#667085">لم يتم الاختبار بعد</span></div><div id="integrationStatus" class="integration-foot" role="status" aria-live="polite">اختر خدمة لعرض خطوات تجهيز الربط.</div><div class="integration-grid">
 <div class="integration-item"><div class="integration-title"><span class="integration-icon">✉️</span> Gmail</div><div class="integration-desc">البحث في الرسائل وكتابة مسودات والرد بعد موافقتك.</div><div class="integration-state">غير مربوط — يحتاج إعداد OAuth</div><button class="integration-connect" data-integration="Gmail">إعداد الربط</button></div>
 <div class="integration-item"><div class="integration-title"><span class="integration-icon">📁</span> Google Drive</div><div class="integration-desc">العثور على الملفات وقراءتها وتنظيمها وفق الصلاحيات.</div><div class="integration-state">غير مربوط — يحتاج إعداد OAuth</div><button class="integration-connect" data-integration="Google Drive">إعداد الربط</button></div>
@@ -229,6 +231,24 @@ function loadChatPreferences(){const saved=session?.user?.user_metadata?.chatmal
 async function saveChatPreferences(){if(!session)return;$('settingsSave').disabled=true;$('settingsStatus').textContent='جارٍ حفظ الإعدادات...';const next={style:$('prefStyle').value,length:$('prefLength').value,theme:$('prefTheme').value};const selectedLanguage=$('prefLanguage').value;const {data,error}=await db.auth.updateUser({data:{chatmalik_preferences:next}});$('settingsSave').disabled=false;if(error){$('settingsStatus').textContent='تعذر الحفظ: '+error.message;return;}chatPreferences=next;session.user=data.user;applyTheme(next.theme);applyLanguage(selectedLanguage);$('settingsStatus').textContent='تم حفظ إعداداتك بنجاح.';}
 $('settingsButton').addEventListener('click',()=>{if(!session)return;loadChatPreferences();$('prefLanguage').value=currentLang;$('settingsStatus').textContent='';$('settingsPanel').style.display='grid';});
 $('settingsClose').addEventListener('click',()=>$('settingsPanel').style.display='none');
+$('deleteAccountButton').addEventListener('click',async()=>{
+ if(!session?.user?.email){alert('سجّل الدخول أولاً.');return;}
+ if(!confirm('هل أنت متأكد من حذف حساب ChatMALIK نهائياً؟ سيتم حذف محادثاتك ورسائلك وملفاتك وذاكرتك. لا يمكن التراجع عن هذا الإجراء.'))return;
+ const password=prompt('للحماية، أدخل كلمة مرور حسابك لتأكيد هويتك:');if(!password)return;
+ const button=$('deleteAccountButton');button.disabled=true;button.textContent='جارٍ التحقق والحذف…';
+ try{
+  const verified=await db.auth.signInWithPassword({email:session.user.email,password});
+  if(verified.error)throw new Error('تعذر التحقق من كلمة المرور. لم يتم حذف الحساب.');
+  session=verified.data.session;
+  const result=await db.functions.invoke('account-delete',{body:{confirm:true}});
+  if(result.error)throw new Error(result.data?.error||result.error.message||'تعذر إكمال طلب الحذف.');
+  try{await db.auth.signOut({scope:'local'});}catch{}
+  try{localStorage.removeItem('sb-qitjxsofexftxrrkdvom-auth-token');localStorage.removeItem(CHAT_MALIK_LAST_ACCOUNT_KEY);}catch{}
+  session=null;currentConversation=null;$('settingsPanel').style.display='none';await refresh();
+  alert('تم حذف حسابك وبياناته المرتبطة بنجاح.');
+ }catch(error){alert(error?.message||'تعذر حذف الحساب. حاول مجدداً.');}
+ finally{button.disabled=false;button.textContent='حذف حسابي وجميع بياناتي';}
+});
 $('testOctopusConnection').addEventListener('click',async()=>{
   const output=$('octopusHealthStatus'),button=$('testOctopusConnection');
   if(!session){output.textContent='سجّل الدخول أولاً لإجراء اختبار موثّق.';return;}
@@ -280,12 +300,12 @@ pending.remove();if(error||!data?.reply){let reason=data?.error;if(!reason&&erro
 let pendingFiles=[],activeTool=null,pendingPreviewUrls=[];
 const MAX_UPLOAD_BYTES=20*1024*1024;
 function getMime(file){
- if(file.type)return file.type;
  const ext=(file.name.split('.').pop()||'').toLowerCase();
- return ({pdf:'application/pdf',txt:'text/plain',csv:'text/csv',md:'text/markdown',json:'application/json',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',rtf:'application/rtf',odt:'application/vnd.oasis.opendocument.text',html:'text/html',htm:'text/html',xml:'application/xml'})[ext]||'';
+ const byExtension={pdf:'application/pdf',txt:'text/plain',csv:'text/csv',md:'text/markdown',json:'application/json',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',html:'text/html',htm:'text/html',xml:'application/xml'};
+ return byExtension[ext]||file.type||'';
 }
 function addFiles(fileList){
- const allowed=['image/jpeg','image/png','image/webp','image/gif','application/pdf','text/plain','text/csv','text/markdown','application/json','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/rtf','text/rtf','application/vnd.oasis.opendocument.text','text/html','application/xml','text/xml'];
+ const allowed=['image/jpeg','image/png','image/webp','image/gif','application/pdf','text/plain','text/csv','text/markdown','application/json','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','text/html','application/xml'];
  for(const file of Array.from(fileList||[])){
   if(file.size>MAX_UPLOAD_BYTES){alert('الحد الأقصى لحجم الملف 20 ميغابايت.');continue}
   const mime=getMime(file);if(!allowed.includes(mime)){alert('نوع الملف غير مدعوم: '+file.name);continue}
@@ -522,17 +542,59 @@ $('voiceInput').onclick=async()=>{
  recognition.onend=()=>{$('voiceInput').classList.remove('voice-active');if(speechRecognition===recognition)speechRecognition=null};
  try{recognition.start()}catch(e){$('voiceInput').classList.remove('voice-active');speechRecognition=null;$('toolStatus').textContent='لم يتمكن المتصفح من تشغيل الميكروفون.'}
 };
+let pdfJsModulePromise=null;
+const MAX_EXTRACTED_TEXT_CHARS=120000;
+async function extractAttachmentText(file,mime){
+ if(mime.startsWith('image/'))return undefined;
+ if(['text/plain','text/csv','text/markdown','text/html','application/json','application/xml'].includes(mime)){
+  return (await file.text()).slice(0,MAX_EXTRACTED_TEXT_CHARS);
+ }
+ if(mime==='application/pdf'){
+  pdfJsModulePromise ||= import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.mjs');
+  const pdfjs=await pdfJsModulePromise;
+  pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.mjs';
+  const pdf=await pdfjs.getDocument({data:await file.arrayBuffer(),isEvalSupported:false,useWorkerFetch:false}).promise;
+  if(pdf.numPages>120)throw new Error('ملف PDF يتجاوز الحد المسموح وهو 120 صفحة.');
+  const pages=[];let total=0;
+  for(let n=1;n<=pdf.numPages&&total<MAX_EXTRACTED_TEXT_CHARS;n++){
+   const page=await pdf.getPage(n),content=await page.getTextContent();
+   const pageText=content.items.map(item=>typeof item.str==='string'?item.str:'').join(' ');
+   pages.push(pageText);total+=pageText.length;
+  }
+  return pages.join('\n\n').slice(0,MAX_EXTRACTED_TEXT_CHARS);
+ }
+ if(mime==='application/vnd.openxmlformats-officedocument.wordprocessingml.document'){
+  if(!window.mammoth)throw new Error('تعذر تحميل قارئ Word. تحقق من اتصال الإنترنت وحاول مجدداً.');
+  const result=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+  return String(result.value||'').slice(0,MAX_EXTRACTED_TEXT_CHARS);
+ }
+ if(mime==='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'){
+  if(!window.ExcelJS)throw new Error('تعذر تحميل قارئ Excel. تحقق من اتصال الإنترنت وحاول مجدداً.');
+  const workbook=new window.ExcelJS.Workbook();await workbook.xlsx.load(await file.arrayBuffer());
+  const sections=[];
+  for(const sheet of workbook.worksheets){
+   sections.push('ورقة: '+sheet.name);
+   sheet.eachRow({includeEmpty:false},row=>{
+    const values=[];row.eachCell({includeEmpty:true},cell=>values.push(String(cell.text||'')));
+    sections.push(values.join('\t'));
+   });
+   if(sections.join('\n').length>=MAX_EXTRACTED_TEXT_CHARS)break;
+  }
+  return sections.join('\n').slice(0,MAX_EXTRACTED_TEXT_CHARS);
+ }
+ throw new Error('نوع الملف غير مدعوم. استخدم PDF أو DOCX أو XLSX أو ملفاً نصياً.');
+}
 async function uploadPendingFiles(conversationId){
  const uploaded=[];
  for(const file of pendingFiles){
+  const mime=getMime(file),textContent=await extractAttachmentText(file,mime);
   const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90)||'attachment';
   const path=session.user.id+'/'+conversationId+'/'+crypto.randomUUID()+'-'+safeName;
-  const {data,error}=await db.storage.from('chatmalik-attachments').upload(path,file,{contentType:getMime(file),upsert:false});
+  const {error}=await db.storage.from('chatmalik-attachments').upload(path,file,{contentType:mime,upsert:false});
   if(error)throw error;
   const {data:signed,error:signedError}=await db.storage.from('chatmalik-attachments').createSignedUrl(path,3600);
-  if(signedError)throw signedError;
-  const textContent=(['text/plain','text/csv','text/markdown','text/html','application/json','application/xml','text/xml','application/rtf','text/rtf'].includes(getMime(file)))&&file.size<=120000?await file.text():undefined;
-  uploaded.push({name:file.name,type:getMime(file),size:file.size,path,url:signed.signedUrl,...(textContent!==undefined?{text_content:textContent}:{})});
+  if(signedError){await db.storage.from('chatmalik-attachments').remove([path]);throw signedError;}
+  uploaded.push({name:file.name,type:mime,size:file.size,path,url:signed.signedUrl,...(textContent!==undefined?{text_content:textContent}:{})});
  }
  return uploaded;
 }
