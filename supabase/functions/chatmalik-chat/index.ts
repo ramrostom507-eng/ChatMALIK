@@ -296,7 +296,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const exactOverlayText = extractExactImageText(latestUserText);
-      prompt += "\\n\\nStrict rendering constraints: Do not add any text, lettering, pseudo-letters, numbers, logos, watermarks, flags, or symbols unless explicitly requested. Keep the requested subject faithful. If an exact name is requested, leave a clean blank nameplate near the lower center; the app will add the exact text after generation.";
+      prompt += "\n\nStrict rendering constraints: Do not add any text, lettering, pseudo-letters, numbers, logos, watermarks, flags, or symbols unless explicitly requested. Keep the requested subject faithful. If an exact name is requested, leave a clean blank nameplate near the lower center; the app will add the exact text after generation.";
       
       let imageBytes: Uint8Array | null = null;
       let outputMime = "image/png";
