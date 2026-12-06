@@ -11,7 +11,9 @@ const descriptions = [
 for (const [key, value] of descriptions) {
   if (plist.includes('<key>' + key + '</key>')) continue;
   const entry = '    <key>' + key + '</key>\n    <string>' + value + '</string>\n';
-  plist = plist.replace('</dict>', entry + '</dict>');
+  const rootClosing = plist.lastIndexOf('</dict>');
+  if (rootClosing < 0) throw new Error('The root Info.plist dictionary is not closed.');
+  plist = plist.slice(0, rootClosing) + entry + plist.slice(rootClosing);
 }
 await writeFile(plistUrl, plist);
 console.log('Added explicit privacy descriptions for optional camera, microphone, speech and photo-library access.');
