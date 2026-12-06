@@ -533,7 +533,7 @@ ${memoryInstructions}`;
 
     // Route complex reasoning and programming tasks to Gemini specialists first.
     // Groq remains the automatic fallback, so a missing or rate-limited Gemini service does not block chat.
-    if (!result.output?.length && geminiKey && geminiModel && !hasImage && !requestedAttachments.length) {
+    const needsAccountTools = /(?:محادثاتي|محادثات سابقة|سجل محادثاتي|ملفي الشخصي|حسابي|my conversations|my chats|my profile|my account|recent conversations)/i.test(latestUserText);\n    if (!result.output?.length && geminiKey && geminiModel && !hasImage && !requestedAttachments.length && !responseTools.length && !needsAccountTools) {
       try {
         const geminiContents = history.map((message: { role: string; content: string }) => ({
           role: message.role === "assistant" ? "model" : "user",
