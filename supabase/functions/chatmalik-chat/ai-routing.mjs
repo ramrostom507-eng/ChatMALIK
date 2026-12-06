@@ -1,5 +1,3 @@
-export type TaskKind = "general" | "reasoning" | "coding" | "vision";
-
 export function isImageGenerationIntent(tool: unknown, text: unknown): boolean {
   if (tool === "image") return true;
   const value = typeof text === "string" ? text.trim() : "";
