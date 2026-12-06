@@ -113,6 +113,7 @@ Deno.serve(async (req: Request) => {
     const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY");
     const groqKey = Deno.env.get("GROQ_API_KEY");
     const geminiKey = Deno.env.get("GEMINI_API_KEY");
+    const geminiFallbackModel = Deno.env.get("GEMINI_FALLBACK_MODEL")?.trim() || "gemini-3.8-flash";
     const cloudflareAccountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
     const cloudflareApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
     if (!supabaseUrl || !supabaseKey) return json({ error: "إعدادات Supabase غير مكتملة." }, 500);
@@ -447,6 +448,11 @@ Deno.serve(async (req: Request) => {
       reasoning: Deno.env.get("GROQ_REASONING_MODEL"),
       coding: Deno.env.get("GROQ_CODE_MODEL"),
       vision: Deno.env.get("GROQ_VISION_MODEL"),
+      translation: Deno.env.get("GROQ_TRANSLATION_MODEL"),
+      writing: Deno.env.get("GROQ_WRITING_MODEL"),
+      math: Deno.env.get("GROQ_MATH_MODEL"),
+      summarization: Deno.env.get("GROQ_SUMMARY_MODEL"),
+      research: Deno.env.get("GROQ_RESEARCH_MODEL"),
     });
     const geminiModel = selectGeminiModel(taskKind, {
       reasoning: Deno.env.get("GEMINI_REASONING_MODEL"),
@@ -696,7 +702,7 @@ ${memoryInstructions}`;
       }
       try {
         const geminiResponse = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+          `https://generativelanguage.googleapis.com/v1beta/models/${geminiFallbackModel}:generateContent`,
           {
             method: "POST",
             headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
@@ -737,7 +743,7 @@ ${memoryInstructions}`;
 
     // Automatic AI memory summarization is paused to avoid a second provider request per message. Existing private memory is still loaded above.
 
-    return json({ reply, ai_provider: provider });
+    return json({ reply, ai_provider: provider, task_kind: taskKind });
   } catch (error) {
     console.error("chatmalik-chat error:", error);
     return json({ error: "حدث خطأ داخلي غير متوقع. حاول مجدداً." }, 500);
