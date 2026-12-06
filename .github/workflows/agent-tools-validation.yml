@@ -32,7 +32,7 @@ jobs:
           node scripts/check-inline-js.mjs
           node scripts/test-android-release-patch.mjs
       - name: Install npm dependencies for Deno type checking
-        run: npm install --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check Supabase Edge Function types
         run: |
           deno check --node-modules-dir=auto supabase/functions/chatmalik-chat/index.ts
