@@ -30,7 +30,12 @@ assert.equal(extractExactImageText("صمم شعار مكتوب \u00abواتيل�
 assert.equal(extractExactImageText("أنشئ صورة مكتب فخم بدون كتابة"), null);
 assert.equal(classifyTask("حلل هذه الخطة خطوة بخطوة", false), "reasoning");
 assert.equal(classifyTask("اكتب دالة JavaScript", false), "coding");
-assert.equal(classifyTask("اكتب لي رسالة رسمية", false), "general");
+assert.equal(classifyTask("اكتب لي رسالة رسمية", false), "writing");
+assert.equal(classifyTask("ترجم هذه الرسالة إلى الألمانية", false), "translation");
+assert.equal(classifyTask("احسب 125 × 48", false), "math");
+assert.equal(classifyTask("لخص هذا التقرير", false), "summarization");
+assert.equal(classifyTask("ابحث عن آخر أخبار الطاقة الشمسية", false), "research");
+assert.equal(classifyTask("", false), "general");
 assert.equal(selectGeminiModel("reasoning"), "gemini-3.1-pro");
 assert.equal(selectGeminiModel("coding"), "gemini-3.8-flash");
 assert.equal(selectGeminiModel("general"), null);
