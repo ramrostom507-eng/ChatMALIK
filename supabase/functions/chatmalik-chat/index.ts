@@ -171,12 +171,12 @@ Deno.serve(async (req: Request) => {
       const filename = typeof attachment.name === "string" ? attachment.name.slice(0, 160) : "attachment";
       if (mime.startsWith("image/")) {
         multimodalParts.push({ type: "input_image", image_url: signedFile.signedUrl, detail: "auto" });
-      } else if (["text/plain", "text/csv", "text/markdown", "text/html", "application/json", "application/xml", "text/xml", "application/rtf", "text/rtf"].includes(mime)) {
+      } else if (["text/plain", "text/csv", "text/markdown", "text/html", "application/json", "application/xml", "text/xml", "application/rtf", "text/rtf", "application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel"].includes(mime)) {
         const textContent = typeof attachment.text_content === "string" ? attachment.text_content : "";
         if (textContent.length > 120000) return json({ error: "الملف النصي أكبر من الحد المسموح للتحليل." }, 413);
         multimodalParts.push({ type: "input_text", text: "\n\nمحتوى الملف " + filename + ":\n" + textContent });
       } else {
-        return json({ error: "المحرك المجاني الحالي يدعم الصور والملفات النصية فقط. دعم PDF وWord وExcel سيضاف بمحرك استخراج مستقل." }, 415);
+        return json({ error: "المرفق غير مدعوم. يدعم المحرك الصور والملفات النصية وPDF وWord وExcel بعد استخراج النص منها." }, 415);
       }
     }
 
