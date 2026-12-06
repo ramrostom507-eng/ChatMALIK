@@ -55,7 +55,9 @@ Run the **Build ChatMALIK Android Store Bundle** workflow manually and set a new
 
 ## Release blockers
 
+- Commit a reviewed npm lockfile. The current repository does not yet include package-lock.json, so builds currently resolve compatible dependency versions at build time.
 - Owner-controlled Android upload keystore and four GitHub secrets.
+- Enable Supabase leaked-password protection in Auth settings before public launch; the current security advisor reports it is disabled.
 - Public deployment of the privacy and deletion pages and the account-delete Edge Function after review/merge.
 - Successful end-to-end account deletion test using a dedicated test account.
 - Real-device QA and Play Console declarations/listing assets.
