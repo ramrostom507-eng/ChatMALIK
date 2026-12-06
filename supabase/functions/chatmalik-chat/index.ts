@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildImagePrompt, classifyTask, isImageGenerationIntent, selectGroqModel } from "./ai-routing.mjs";
+import { buildImagePrompt, classifyTask, isImageGenerationIntent, selectGroqModel, trimConversationHistory } from "./ai-routing.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -178,10 +178,10 @@ Deno.serve(async (req: Request) => {
       .select("role,content")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: false })
-      .limit(10);
+      .limit(24);
 
     if (messagesError) return json({ error: "تعذر تحميل سياق المحادثة." }, 500);
-    const history = (rows || []).reverse();
+    const history = trimConversationHistory((rows || []).reverse(), { maxMessages: 24, maxChars: 48000, maxMessageChars: 8000 });
     if (!history.length || history[history.length - 1].role !== "user") {
       return json({ error: "لم يتم العثور على رسالة مستخدم جديدة." }, 400);
     }
@@ -231,7 +231,7 @@ Deno.serve(async (req: Request) => {
       .select("memory_text")
       .eq("user_id", userData.user.id)
       .maybeSingle();
-    const savedMemory = typeof memoryRow?.memory_text === "string" ? memoryRow.memory_text.slice(0, 4000) : "";
+    const savedMemory = typeof memoryRow?.memory_text === "string" ? memoryRow.memory_text.slice(0, 8000) : "";
 
     const requestedAttachments = Array.isArray(body?.attachments) ? body.attachments.slice(0, 8) : [];
     const multimodalParts: any[] = [{ type: "input_text", text: latestUserText }];
