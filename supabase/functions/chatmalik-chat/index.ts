@@ -188,40 +188,12 @@ Deno.serve(async (req: Request) => {
     }
 
     const latestUserText = history[history.length - 1].content || "";
+    // Video generation is deliberately fail-closed until real server-side payment/entitlement
+    // verification is integrated. A client-side confirmation flag is not proof of payment.
     if (body?.tool === "video") {
-      if (body?.allow_paid_video !== true) return json({ error: "يلزم تأكيد تكلفة الفيديو قبل التنفيذ." }, 402);
-      if (!cloudflareAccountId || !cloudflareApiToken) return json({ error: "توليد الفيديو غير مهيأ: يلزم إعداد Cloudflare AI على الخادم." }, 503);
-      const prompt = latestUserText.slice(0, 4000);
-      if (!prompt) return json({ error: "اكتب وصف الفيديو أولاً." }, 400);
-      try {
-        const videoResponse = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/run`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${cloudflareApiToken}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ model: "pruna/p-video", input: { prompt, duration: 5, resolution: "720p", aspect_ratio: "16:9", draft: true } }),
-          signal: AbortSignal.timeout(180000),
-        });
-        const videoPayload = await videoResponse.json().catch(() => ({}));
-        const videoUrl = videoPayload?.result?.video || videoPayload?.video;
-        if (!videoResponse.ok || typeof videoUrl !== "string" || !videoUrl.startsWith("https://")) {
-          console.error("Cloudflare video generation failed", { status: videoResponse.status, errors: videoPayload?.errors });
-          return json({ error: "تعذر إنشاء الفيديو عبر Cloudflare. لم يتم حفظ أي نتيجة." }, videoResponse.status === 429 ? 429 : 502);
-        }
-        const videoFileResponse = await fetch(videoUrl, { signal: AbortSignal.timeout(60000) });
-        if (!videoFileResponse.ok) return json({ error: "تم إنشاء الفيديو لكن تعذر تنزيل ملف النتيجة." }, 502);
-        const videoBytes = new Uint8Array(await videoFileResponse.arrayBuffer());
-        if (!videoBytes.length || videoBytes.length > 20 * 1024 * 1024) return json({ error: "حجم الفيديو الناتج غير صالح أو يتجاوز 50 ميغابايت." }, 413);
-        const videoPath = userData.user.id + "/" + conversationId + "/" + crypto.randomUUID() + "-generated.mp4";
-        const { error: videoUploadError } = await supabase.storage.from("chatmalik-attachments").upload(videoPath, videoBytes, { contentType: "video/mp4", upsert: false });
-        if (videoUploadError) return json({ error: "تم إنشاء الفيديو لكن تعذر حفظه في مساحة المحادثة." }, 500);
-        const videoAttachment = { name: "ChatMALIK-video.mp4", type: "video/mp4", size: videoBytes.length, path: videoPath };
-        const videoReply = "تم إنشاء الفيديو وحفظه في المحادثة.";
-        const { error: videoMessageError } = await supabase.from("messages").insert({ conversation_id: conversationId, role: "assistant", content: videoReply, attachments: [videoAttachment] });
-        if (videoMessageError) return json({ error: "تم إنشاء الفيديو لكن تعذر حفظه ضمن سجل المحادثة." }, 500);
-        return json({ reply: videoReply, attachments: [videoAttachment], video_provider: "cloudflare", estimated_cost_usd: 0.025 });
-      } catch (error) {
-        console.error("Cloudflare video request failed", error);
-        return json({ error: "تعذر الاتصال بخدمة توليد الفيديو. حاول لاحقاً." }, 503);
-      }
+      return json({
+        error: "توليد الفيديو غير متاح مؤقتاً: لم يكتمل بعد ربط التحقق الفعلي من الدفع والاشتراك. لم يتم تشغيل مزود الفيديو أو تحميل أي تكلفة.",
+      }, 503);
     }
 
     if (latestUserText.length > 8000) return json({ error: "الرسالة تتجاوز الحد المسموح." }, 413);
@@ -537,6 +509,48 @@ ${memoryInstructions}`;
         console.warn("Cloudflare Workers AI request failed; trying configured fallback providers.", error);
         groqFailureStatus = 503;
         groqFailureMessage = String(error);
+      }
+    }
+
+    // Use Gemini's native Google Search grounding when the user explicitly selects web search.
+    // This is a real server-side search tool, not a prompt-only claim of browsing.
+    if (!result.output?.length && body?.tool === "web" && !hasImage && geminiKey) {
+      try {
+        const searchContents = history.map((message: { role: string; content: string }) => ({
+          role: message.role === "assistant" ? "model" : "user",
+          parts: [{ text: typeof message.content === "string" ? message.content : "" }],
+        }));
+        const searchResponse = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${geminiFallbackModel}:generateContent`,
+          {
+            method: "POST",
+            headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: instructions + "\\nاستخدم بحث Google المدمج لجلب معلومات حديثة، وميّز بين الحقائق المؤكدة وما لم تتمكن من التحقق منه." }] },
+              contents: searchContents,
+              tools: [{ google_search: {} }],
+              generationConfig: { maxOutputTokens: 1400, temperature: 0.3 },
+            }),
+            signal: AbortSignal.timeout(60000),
+          },
+        );
+        const searchPayload = await searchResponse.json().catch(() => ({}));
+        const searchText = (searchPayload?.candidates?.[0]?.content?.parts || [])
+          .filter((part: any) => typeof part?.text === "string")
+          .map((part: any) => part.text)
+          .join("\\n")
+          .trim();
+        if (searchResponse.ok && searchText) {
+          result = { output: [{ content: [{ type: "output_text", text: searchText }] }] };
+          provider = "gemini";
+        } else {
+          console.warn("Gemini Google Search unavailable; trying the configured Groq search route.", {
+            status: searchResponse.status,
+            message: searchPayload?.error?.message || "empty search response",
+          });
+        }
+      } catch (error) {
+        console.warn("Gemini Google Search request failed; trying the configured Groq search route.", error);
       }
     }
 
