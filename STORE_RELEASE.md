@@ -51,7 +51,7 @@ Run the **Build ChatMALIK Android Store Bundle** workflow manually and set a new
 
 ## iOS / Apple App Store
 
-- A macOS simulator validation workflow is provided at `.github/workflows/ios-validation.yml`; it generates the iOS project, app icon, privacy permission strings and compiles an unsigned simulator app.
+- A macOS 26 / Xcode 26 simulator validation workflow is provided at `.github/workflows/ios-validation.yml`; it generates the iOS project, app icon, privacy permission strings and compiles an unsigned simulator app. The latest simulator build completed successfully.
 - A signed IPA workflow is provided at `.github/workflows/ios-store-release.yml`. It requires an Apple Developer Program account, an Apple Distribution `.p12` certificate and App Store provisioning profile for `com.wowmarket.chatmalik`.
 - Add these GitHub repository secrets: `IOS_DISTRIBUTION_CERTIFICATE_BASE64`, `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64`, and `IOS_TEAM_ID`. Keep the `.p12` private and never commit certificates or profiles.
 - After the workflow produces the signed IPA, upload it to App Store Connect with Transporter or Xcode Organizer; App Store Connect API credentials are not required by the build workflow because upload is manual.
@@ -64,7 +64,7 @@ Run the **Build ChatMALIK Android Store Bundle** workflow manually and set a new
 - Owner-controlled Android upload keystore and four GitHub secrets.
 - Enable Supabase leaked-password protection in Auth settings before public launch; the current security advisor reports it is disabled.
 - Review and apply `supabase/migrations/20261206000100_optimize_user_memory_rls.sql` after database change approval; it optimizes RLS evaluation for user memories and the admin-record read policy. It has not been applied to production.
-- Public deployment of the privacy and deletion pages and the account-delete Edge Function after review/merge.
+- Production deployment of the privacy, deletion and support pages via Cloudflare Pages, plus deployment of the account-delete Edge Function after review/merge.
 - Successful end-to-end account deletion test using a dedicated test account.
 - Real-device QA and Play Console declarations/listing assets.
 - Developer support email and reviewer/demo account.
