@@ -1,18 +1,17 @@
-export function isImageGenerationIntent(tool: unknown, text: unknown): boolean {
+export function isImageGenerationIntent(tool, text) {
   if (tool === "image") return true;
   const value = typeof text === "string" ? text.trim() : "";
   if (!value) return false;
-
-  const explicitCreation = /(?:أنشئ|انشئ|إنشاء|انشاء|اصنع|صمّم|صمم|ولّد|ولد|توليد|ارسم|ارسملي|اعمل|اعمللي|جهّز|جهز|generate|create|make|draw|design|render|créer|générer|dessine|erstelle|generiere|crear|generar|dibuja|crea|oluştur|üret|создай|сгенерируй)\s*(?:لي\s*)?(?:لي\s*)?(?:صورة|صوره|صور|صوره|رسم|تصميم|image|picture|photo|illustration|bild|imagen|imágen|foto|görsel|resim|изображение|картинку)/i;
-  const explicitImageAction = /(?:صورة|صوره|image|picture|photo|bild|imagen|foto|görsel|resim)\s*(?:of|لـ|عن|ل|بـ|باسم|بعنوان|with|for|of a|of an)?\s*.{2,100}\b(?:باسم|بعنوان|مكتوب|logo|poster|banner|wallpaper|design|تصميم|مكتب|غرفة|شعار|ملصق)/i;
+  const explicitCreation = /(?:أنشئ|انشئ|إنشاء|انشاء|اصنع|صمّم|صمم|ولّد|ولد|توليد|ارسم|ارسملي|اعمل|اعمللي|جهّز|جهز|generate|create|make|draw|design|render|créer|générer|dessine|erstelle|generiere|crear|generar|dibuja|crea|oluştur|üret|создай|сгенерируй)\s*(?:لي\s*)?(?:لي\s*)?(?:صورة|صوره|صور|رسم|تصميم|image|picture|photo|illustration|bild|imagen|foto|görsel|resim|изображение|картинку)/i;
+  const explicitImageAction = /(?:صورة|صوره|image|picture|photo|bild|imagen|foto|görsel|resim)\s*(?:of|لـ|عن|ل|بـ|باسم|بعنوان|with|for|of a|of an)?\s*.{2,100}(?:باسم|بعنوان|مكتوب|logo|poster|banner|wallpaper|design|تصميم|مكتب|غرفة|شعار|ملصق)/i;
   const editAction = /(?:عدّل|عدل|تعديل|حرّر|حرر|حسّن|حسن|ادمج|احذف من الصورة|أزل من الصورة|ازيل من الصورة|edit|modify|enhance|combine|merge|remove from (?:the )?image|modifier|bearbeiten|editar|modificar)/i;
-  const standaloneRequest = /(?:صورة|صوره|image|picture|photo)\s+(?:مكتب|غرفة|منزل|شعار|واجهة|تصميم|شخصية|منظر|office|room|house|logo|portrait|landscape)\b/i;
+  const standaloneRequest = /(?:صورة|صوره|image|picture|photo)\s+(?:مكتب|غرفة|منزل|شعار|واجهة|تصميم|شخصية|منظر|office|room|house|logo|portrait|landscape)(?:$|\s|[،,.!?])/i;
   return explicitCreation.test(value) || explicitImageAction.test(value) || editAction.test(value) || standaloneRequest.test(value);
 }
 
-export function buildImagePrompt(userText: string): string {
+export function buildImagePrompt(userText) {
   const request = userText.trim().slice(0, 4000);
-  const name = request.match(/\bباسم\s+([^،,.!?\n]{1,60})/i)?.[1]?.trim();
+  const name = request.match(/(?:^|\s)باسم\s+([^،,.!?\n]{1,60})/i)?.[1]?.trim();
   const exactText = name ? `\nThe exact visible name/text must be written exactly as follows, without translation or spelling changes: "${name}". Make it legible and prominent.` : "";
   return [
     "Create one original image that follows the user's request literally.",
@@ -25,7 +24,7 @@ export function buildImagePrompt(userText: string): string {
   ].filter(Boolean).join("\n");
 }
 
-export function classifyTask(text: unknown, hasImage: boolean): TaskKind {
+export function classifyTask(text, hasImage) {
   if (hasImage) return "vision";
   const value = typeof text === "string" ? text : "";
   if (/(?:اكتب|عدّل|عدل|اصلح|أصلح|debug|refactor|implement|code|function|class|sql|typescript|javascript|python|برمج|كود|دالة|خطأ برمجي)/i.test(value)) return "coding";
@@ -33,11 +32,8 @@ export function classifyTask(text: unknown, hasImage: boolean): TaskKind {
   return "general";
 }
 
-export function selectGroqModel(
-  task: TaskKind,
-  configured: Partial<Record<TaskKind, string | undefined>> = {},
-): string {
-  const defaults: Record<TaskKind, string> = {
+export function selectGroqModel(task, configured = {}) {
+  const defaults = {
     general: "openai/gpt-oss-120b",
     reasoning: "openai/gpt-oss-120b",
     coding: "openai/gpt-oss-120b",
