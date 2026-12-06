@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { buildImagePrompt, classifyTask, extractExactImageText, isImageGenerationIntent, selectGroqModel, selectGeminiModel, trimConversationHistory } from "../supabase/functions/chatmalik-chat/ai-routing.mjs";
 
 const imageCases = [
@@ -48,4 +49,12 @@ const bounded = trimConversationHistory(history, { maxMessages: 20, maxChars: 20
 assert.equal(bounded.length, 20);
 assert.match(bounded.at(-1).content, /message-29/);
 assert.ok(bounded.reduce((sum, item) => sum + item.content.length, 0) <= 2000);
+const activeChatUi = readFileSync(new URL("../v2/app.js", import.meta.url), "utf8");
+const activeChatHtml = readFileSync(new URL("../v2/index.html", import.meta.url), "utf8");
+assert.match(activeChatHtml, /id="toolMode"/);
+assert.match(activeChatHtml, /id="assistantStyle"/);
+assert.match(activeChatHtml, /id="answerLength"/);
+assert.match(activeChatUi, /preferences:\{style:assistantStyle,length:answerLength\}/);
+assert.match(activeChatUi, /overlay_text/);
+assert.match(activeChatUi, /selectedTool==='video'\?\{allow_paid_video:true\}/);
 console.log("AI routing tests passed (expanded image intent regression suite).");
