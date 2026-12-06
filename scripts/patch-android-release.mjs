@@ -46,7 +46,7 @@ if (/\bversionName\s+["'][^"']*["']/.test(defaults)) defaults = defaults.replace
 else defaults += '\n        versionName "' + versionName + '"\n';
 android = android.slice(0, defaultBlock.start + 1) + defaults + android.slice(defaultBlock.end);
 
-const signingBody = `
+const releaseSigning = `
         release {
             storeFile file(System.getenv("ANDROID_UPLOAD_KEYSTORE"))
             storePassword System.getenv("ANDROID_UPLOAD_STORE_PASSWORD")
@@ -57,11 +57,11 @@ const signingBody = `
 const signingConfigsBlock = /\bsigningConfigs\s*\{/;
 if (!signingConfigsBlock.test(android)) {
   const buildTypes = findBlock(android, /\bbuildTypes\s*\{/);
-  android = android.slice(0, buildTypes.start) + '\n    signingConfigs {\n' + signingBody + android.slice(buildTypes.start);
+  android = android.slice(0, buildTypes.start) + '\n    signingConfigs {\n' + releaseSigning + '\n    }\n' + android.slice(buildTypes.start);
 } else {
   const signingBlock = findBlock(android, signingConfigsBlock);
   let configs = android.slice(signingBlock.start + 1, signingBlock.end);
-  if (!/\brelease\s*\{/.test(configs)) configs += '\n' + signingBody;
+  if (!/\brelease\s*\{/.test(configs)) configs += '\n' + releaseSigning;
   android = android.slice(0, signingBlock.start + 1) + configs + android.slice(signingBlock.end);
 }
 const buildTypesBlock = findBlock(android, /\bbuildTypes\s*\{/);
