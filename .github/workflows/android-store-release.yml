@@ -67,7 +67,7 @@ jobs:
           fi
 
       - name: Install locked dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci
 
       - name: Generate native Android project
         run: npx cap add android
