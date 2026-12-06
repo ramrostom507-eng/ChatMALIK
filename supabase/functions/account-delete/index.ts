@@ -61,8 +61,10 @@ Deno.serve(async (req: Request) => {
     }
 
     const url = Deno.env.get("SUPABASE_URL");
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const publishableKeys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}");
+    const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || publishableKeys.default;
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || secretKeys.default;
     if (!url || !anonKey || !serviceRoleKey) {
       return json({ error: "خدمة حذف الحساب غير مكتملة الإعداد. لم يتم حذف أي بيانات." }, 503);
     }
