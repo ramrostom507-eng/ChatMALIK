@@ -241,8 +241,39 @@ Deno.serve(async (req: Request) => {
       }
 
 
-      // Prefer Cloudflare FLUX for text-to-image. Gemini remains the image-edit fallback.
-      if (!imageAttachments.length && cloudflareAccountId && cloudflareApiToken) {
+      // Gemini is the primary image generator for better instruction following.
+      // Cloudflare FLUX is retained as a fallback for text-to-image only.
+      if (geminiKey) {
+        try {
+          const geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent", {
+            method: "POST",
+            headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "1:1", imageSize: "1K" } } }),
+            signal: AbortSignal.timeout(90000),
+          });
+          const geminiResult = await geminiResponse.json().catch(() => ({}));
+          if (geminiResponse.ok) {
+            const outputParts = geminiResult?.candidates?.[0]?.content?.parts || [];
+            const imagePart = outputParts.find((part: any) => part?.inlineData?.data || part?.inline_data?.data);
+            const encoded = imagePart?.inlineData?.data || imagePart?.inline_data?.data;
+            if (typeof encoded === "string" && encoded.length) {
+              outputMime = imagePart?.inlineData?.mimeType || imagePart?.inline_data?.mime_type || "image/png";
+              const binary = atob(encoded);
+              imageBytes = new Uint8Array(binary.length);
+              for (let i = 0; i < binary.length; i++) imageBytes[i] = binary.charCodeAt(i);
+              imageProvider = "gemini";
+            } else {
+              console.warn("Gemini image model returned no image; checking fallback provider.");
+            }
+          } else {
+            console.warn("Gemini primary image generation failed; checking fallback provider.", { status: geminiResponse.status });
+          }
+        } catch (error) {
+          console.warn("Gemini primary image request failed; checking fallback provider.", error);
+        }
+      }
+
+      if (!imageBytes && !imageAttachments.length && cloudflareAccountId && cloudflareApiToken) {
         try {
           const cloudflareResponse = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/run/@cf/black-forest-labs/flux-1-schnell`, {
             method: "POST",
@@ -267,45 +298,13 @@ Deno.serve(async (req: Request) => {
             }
             if (imageBytes?.length) imageProvider = "cloudflare";
           } else {
-            console.warn("Cloudflare image generation failed; trying Gemini fallback", { status: cloudflareResponse.status });
+            console.warn("Cloudflare fallback image generation failed.", { status: cloudflareResponse.status });
           }
         } catch (error) {
-          console.warn("Cloudflare image generation unavailable; trying Gemini fallback", error);
+          console.warn("Cloudflare fallback image request failed.", error);
         }
       }
-      if (!imageBytes && geminiKey) {
-        let geminiResponse: Response;
-        try {
-          geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent", {
-            method: "POST",
-            headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "1:1", imageSize: "1K" } } }),
-            signal: AbortSignal.timeout(90000),
-          });
-        } catch (error) {
-          console.error("Gemini image request failed:", error);
-          return json({ error: "تعذر الاتصال بخدمات توليد الصور. حاول مجدداً لاحقاً." }, 503);
-        }
-        const geminiResult = await geminiResponse.json().catch(() => ({}));
-        if (!geminiResponse.ok) {
-          console.error("Gemini image API error:", geminiResponse.status, geminiResult?.error?.message || "request failed");
-          if (geminiResponse.status === 429) return json({ error: "نفدت الحصة المجانية المتاحة لمزودي الصور حالياً. لم يتم تشغيل أي مزود مدفوع بديل." }, 429);
-          return json({ error: "تعذر إنشاء الصورة عبر Gemini حالياً." }, 502);
-        }
-        const outputParts = geminiResult?.candidates?.[0]?.content?.parts || [];
-        const imagePart = outputParts.find((part: any) => part?.inlineData?.data || part?.inline_data?.data);
-        const encoded = imagePart?.inlineData?.data || imagePart?.inline_data?.data;
-        outputMime = imagePart?.inlineData?.mimeType || imagePart?.inline_data?.mime_type || "image/png";
-        if (typeof encoded !== "string" || !encoded.length) {
-          const blockReason = geminiResult?.promptFeedback?.blockReason;
-          return json({ error: blockReason ? "رفض Gemini الطلب بسبب سياسة السلامة: " + blockReason : "لم يُرجع Gemini ملف صورة صالحاً." }, 502);
-        }
-        const binary = atob(encoded);
-        imageBytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) imageBytes[i] = binary.charCodeAt(i);
-        imageProvider = "gemini";
-      }
-      if (!imageBytes) return json({ error: imageAttachments.length ? "تعديل الصور يحتاج مزود Gemini متاحاً حالياً." : "خدمات توليد الصور غير متاحة حالياً. تحقق من إعداد Cloudflare AI أو Gemini." }, 503);
+      if (!imageBytes) return json({ error: imageAttachments.length ? "تعذر تعديل الصورة عبر Gemini حالياً. تحقق من إعداد Gemini وحصته." : "تعذر إنشاء الصورة عبر Gemini وCloudflare حالياً. حاول مجدداً لاحقاً." }, 503);
 
       const extension = outputMime.includes("jpeg") || outputMime.includes("jpg") ? "jpg" : outputMime.includes("webp") ? "webp" : "png";
       const imagePath = userData.user.id + "/" + conversationId + "/" + crypto.randomUUID() + "-generated." + extension;
