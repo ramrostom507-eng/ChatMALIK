@@ -31,8 +31,14 @@ export function buildImagePrompt(userText) {
 
 export function classifyTask(text, hasImage) {
   if (hasImage) return "vision";
-  const value = typeof text === "string" ? text : "";
+  const value = typeof text === "string" ? text.trim() : "";
+  if (!value) return "general";
   if (/(?:اكتب\s+(?:كود|دالة|برنامج|سكريبت)|برمج|برمجة|كود|دالة|سكريبت|خطأ برمجي|debug|refactor|implement|code|function|class|sql|typescript|javascript|python|java|rust|compiler|stack trace|syntax error)/i.test(value)) return "coding";
+  if (/(?:ترجم|ترجمة|ترجملي|translate|translation|traduis|traduction|übersetz|übersetzung|traduce|traducción|çevir|переведи|翻译|翻訳)/i.test(value)) return "translation";
+  if (/(?:احسب|حساب|كم يساوي|معادلة|رياضيات|اشتقاق|تكامل|احسبلي|calculate|compute|equation|algebra|calculus|mathematics|math problem)/i.test(value)) return "math";
+  if (/(?:لخّص|لخص|تلخيص|اختصر|ملخص|summari[sz]e|summary|résume|zusammenfass|resumen|özetle)/i.test(value)) return "summarization";
+  if (/(?:اكتب لي|اكتب رسالة|صياغة|حرر نص|حسّن الصياغة|رسالة رسمية|مقال|منشور|write me|draft|compose|rewrite|proofread|polish this text|email|cover letter)/i.test(value)) return "writing";
+  if (/(?:ابحث|بحث عن|مصادر|آخر الأخبار|ما الجديد|تحقق من|قارن الأسعار|find sources|research|look up|latest news|current information|verify online)/i.test(value)) return "research";
   if (/(?:حلّل|حلل|قارن|استنتج|برهن|خطوة بخطوة|بالتفصيل|لماذا|كيف يمكن|خطة|استراتيجية|reason|analy[sz]e|compare|prove|derive|step by step|architecture|trade.?off)/i.test(value)) return "reasoning";
   return "general";
 }
