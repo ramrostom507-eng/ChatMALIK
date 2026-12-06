@@ -1,0 +1,71 @@
+name: Build ChatMALIK iOS simulator app
+
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["agent-tools-foundation"]
+    paths:
+      - "index.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - "icons/**"
+      - "scripts/**"
+      - "supabase/functions/**"
+      - ".github/workflows/ios-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chatmalik-ios-validation
+  cancel-in-progress: true
+
+jobs:
+  ios-simulator:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Generate iOS project
+        run: npx cap add ios
+
+      - name: Generate app icon and permission descriptions
+        run: |
+          node scripts/generate-ios-icons.mjs
+          node scripts/patch-ios-info.mjs
+
+      - name: Build web assets and native bridges
+        run: npm run build:web
+
+      - name: Sync Capacitor iOS
+        run: npx cap sync ios
+
+      - name: Build iOS Simulator app without distribution signing
+        run: |
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload iOS Simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChatMALIK-iOS-Simulator
+          path: ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+          if-no-files-found: error
+          retention-days: 14
