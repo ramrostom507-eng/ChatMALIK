@@ -46,16 +46,30 @@ if (/\bversionName\s+["'][^"']*["']/.test(defaults)) defaults = defaults.replace
 else defaults += '\n        versionName "' + versionName + '"\n';
 android = android.slice(0, defaultBlock.start + 1) + defaults + android.slice(defaultBlock.end);
 
-const signing = '\n    signingConfigs {\n        release {\n            storeFile file(System.getenv("ANDROID_UPLOAD_KEYSTORE"))\n            storePassword System.getenv("ANDROID_UPLOAD_STORE_PASSWORD")\n            keyAlias System.getenv("ANDROID_UPLOAD_KEY_ALIAS")\n            keyPassword System.getenv("ANDROID_UPLOAD_KEY_PASSWORD")\n        }\n    }\n';
-if (!/\bsigningConfigs\s*\{/.test(android)) {
+const signingBody = `
+        release {
+            storeFile file(System.getenv("ANDROID_UPLOAD_KEYSTORE"))
+            storePassword System.getenv("ANDROID_UPLOAD_STORE_PASSWORD")
+            keyAlias System.getenv("ANDROID_UPLOAD_KEY_ALIAS")
+            keyPassword System.getenv("ANDROID_UPLOAD_KEY_PASSWORD")
+        }
+    `;
+const signingConfigsBlock = /\bsigningConfigs\s*\{/;
+if (!signingConfigsBlock.test(android)) {
   const buildTypes = findBlock(android, /\bbuildTypes\s*\{/);
-  android = android.slice(0, buildTypes.start) + signing + android.slice(buildTypes.start);
+  android = android.slice(0, buildTypes.start) + '\n    signingConfigs {\n' + signingBody + android.slice(buildTypes.start);
+} else {
+  const signingBlock = findBlock(android, signingConfigsBlock);
+  let configs = android.slice(signingBlock.start + 1, signingBlock.end);
+  if (!/\brelease\s*\{/.test(configs)) configs += '\n' + signingBody;
+  android = android.slice(0, signingBlock.start + 1) + configs + android.slice(signingBlock.end);
 }
 const buildTypesBlock = findBlock(android, /\bbuildTypes\s*\{/);
 let buildTypes = android.slice(buildTypesBlock.start + 1, buildTypesBlock.end);
 const releaseBlock = findBlock(buildTypes, /\brelease\s*\{/);
 let release = buildTypes.slice(releaseBlock.start + 1, releaseBlock.end);
-if (!/\bsigningConfig\s+signingConfigs\.release/.test(release)) release = '\n            signingConfig signingConfigs.release\n' + release;
+release = release.replace(/^\s*signingConfig\s+[^;\n]+;?\s*$/gm, '');
+release = '\n            signingConfig signingConfigs.release\n' + release;
 buildTypes = buildTypes.slice(0, releaseBlock.start + 1) + release + buildTypes.slice(releaseBlock.end);
 android = android.slice(0, buildTypesBlock.start + 1) + buildTypes + android.slice(buildTypesBlock.end);
 gradle = gradle.slice(0, androidBlock.start + 1) + android + gradle.slice(androidBlock.end);
