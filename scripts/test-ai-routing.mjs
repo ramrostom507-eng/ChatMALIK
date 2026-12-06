@@ -46,6 +46,8 @@ assert.equal(selectGroqModel("coding", { coding: "org/model-v2" }), "org/model-v
 const edgeFunction = readFileSync(new URL("../supabase/functions/chatmalik-chat/index.ts", import.meta.url), "utf8");
 assert.match(edgeFunction, /tools:\s*\[\{\s*google_search:\s*\{\}\s*\}\]/);
 assert.match(edgeFunction, /body\?\.tool === "web"/);
+assert.match(edgeFunction, /groundingMetadata\?\.groundingChunks/);
+assert.match(edgeFunction, /const groundedReply = searchText \+ sourceList/);
 assert.match(edgeFunction, /client-side confirmation flag is not proof of payment/);
 assert.match(edgeFunction, /توليد الفيديو غير متاح مؤقتاً/);
 assert.doesNotMatch(edgeFunction, /estimated_cost_usd/);
