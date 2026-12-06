@@ -198,7 +198,7 @@ Deno.serve(async (req: Request) => {
             method: "POST",
             headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
             body: JSON.stringify({
-              systemInstruction: { parts: [{ text: "You are an expert image-prompt interpreter. Convert the user's request into a concise, concrete ENGLISH visual prompt for an image-generation model. Translate Arabic and other languages accurately. Preserve the exact requested subject and intent; do not substitute related objects or invent a different scene. Resolve common Arabic words by meaning and context: مكتب means an office/workspace or desk, not كتب (books). If the request is only 'مكتب', depict a realistic modern office workspace with a desk, office chair, computer and tasteful office details. Return only the visual prompt, with no explanations, quotes, or text to be rendered in the image." }] },
+              systemInstruction: { parts: [{ text: "You are a strict image-prompt interpreter. Translate the user's request into concise, concrete ENGLISH for an image model. Preserve the exact requested objects, scene, count, and relationships. NEVER embellish, decorate, or add objects, people, flowers, books, windows, scenery, furniture, or props unless the user explicitly requested them. Do not turn one object into a related but different object. Resolve Arabic accurately: مكتب means office/work desk/workspace, while كتب means books. If the user says only مكتب, depict a simple office/work desk scene; do not add decorative props. If the user specifies a list, include every listed item and nothing beyond necessary neutral background. Treat negative instructions (without/no/not) as strict exclusions. Return only the visual prompt, no explanation and no text to render." }] },
               contents: [{ role: "user", parts: [{ text: prompt }] }],
               generationConfig: { maxOutputTokens: 220, temperature: 0.1 },
             }),
@@ -219,7 +219,7 @@ Deno.serve(async (req: Request) => {
       }
       // Keep generated artwork free of model-drawn pseudo-text. Text rendering inside
       // diffusion images is unreliable, especially for Arabic and other RTL scripts.
-      const imagePrompt = visualPrompt + "\n\nImage quality instruction: Do not render any text, letters, words, numbers, pseudo-writing, captions, labels, logos, signatures, or watermarks anywhere in the image. Keep signs, screens, papers, books, posters, and other text-bearing surfaces blank or visually neutral. If the requested design would normally contain wording, leave a clean, uncluttered area for accurate text to be added separately. Prioritize the exact requested visual subject and composition; do not replace it with a related object.";
+      const imagePrompt = visualPrompt + "\n\nSTRICT SUBJECT CONTROL: Show only the objects and scene explicitly requested by the user, plus a plain neutral background if needed. Do not add decorative or unrelated items, including flowers, roses, books, windows, plants, vases, artwork, extra furniture, people, or scenery unless explicitly requested. Do not substitute objects or reinterpret the requested subject. Follow every exclusion literally. No text, letters, words, numbers, pseudo-writing, captions, labels, logos, signatures, or watermarks anywhere in the image. Keep any text-bearing surfaces blank.";
       let imageBytes: Uint8Array | null = null;
       let outputMime = "image/png";
       let imageProvider = "gemini";
