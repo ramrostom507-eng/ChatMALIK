@@ -117,7 +117,13 @@ jobs:
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -s "$AAB"
           test -s "$APK"
-          jarsigner -verify -verbose "$AAB" >/dev/null
+          VERIFY_OUTPUT="$(jarsigner -verify -verbose -certs "$AAB" 2>&1)"
+          printf '%s\n' "$VERIFY_OUTPUT"
+          echo "$VERIFY_OUTPUT" | grep -qi "jar verified"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
+          echo "$BADGING" | grep -q "name='com.wowmarket.chatmalik'"
+          echo "$BADGING" | grep -q "targetSdkVersion:'36'"
           sha256sum "$AAB" "$APK" | tee release-sha256.txt
           {
             echo "ChatMALIK version: $VERSION_NAME"
