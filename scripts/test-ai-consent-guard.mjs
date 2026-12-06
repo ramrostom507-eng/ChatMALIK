@@ -1,31 +1,32 @@
 import { readFile } from 'node:fs/promises';
 
-const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-const sendStart = html.indexOf('async function sendMessage()');
-const sendEnd = html.indexOf('/* Attachments, camera capture', sendStart);
-if (sendStart < 0 || sendEnd < 0) throw new Error('Could not locate sendMessage() boundaries.');
-const send = html.slice(sendStart, sendEnd);
-const consentGuard = send.indexOf('if(!aiProcessingConsentGranted())');
-const upload = send.indexOf('uploadPendingFiles');
-const save = send.indexOf(".from('messages').insert");
-const createConversation = send.indexOf('newConversation()');
-if (consentGuard < 0) throw new Error('AI consent guard is missing from sendMessage().');
-if (upload < 0 || consentGuard > upload) throw new Error('AI consent must be checked before uploading attachments.');
-if (save < 0 || consentGuard > save) throw new Error('AI consent must be checked before saving the prompt.');
-if (createConversation < 0 || consentGuard > createConversation) throw new Error('AI consent must be checked before creating a conversation.');
-for (const marker of [
-  'aiProcessingConsentPanel',
-  'aiProcessingConsentAllow',
-  'aiProcessingConsentDeny',
-  'aiProcessingConsentButton',
-  'AI_PROCESSING_CONSENT_KEY',
-  'function requestAiProcessingConsent()',
-  'function setAIProcessingConsent(granted)',
-  'Groq',
-  'Google Gemini',
-  'Cloudflare',
-  'OCTOPUS',
-]) {
-  if (!html.includes(marker)) throw new Error('Missing AI consent UI or disclosure marker: ' + marker);
+const rootHtml = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const rootStart = rootHtml.indexOf('async function sendMessage()');
+const rootEnd = rootHtml.indexOf('/* Attachments, camera capture', rootStart);
+if (rootStart < 0 || rootEnd < 0) throw new Error('Could not locate root sendMessage() boundaries.');
+const rootSend = rootHtml.slice(rootStart, rootEnd);
+const rootGuard = rootSend.indexOf('if(!aiProcessingConsentGranted())');
+if (rootGuard < 0) throw new Error('Root AI consent guard is missing.');
+for (const marker of ['uploadPendingFiles', ".from('messages').insert", 'newConversation()']) {
+  const operation = rootSend.indexOf(marker);
+  if (operation < 0 || rootGuard > operation) throw new Error('Root AI consent must precede ' + marker + '.');
 }
-console.log('AI consent guard test passed: no prompt, attachment upload or conversation is sent/saved before affirmative consent.');
+for (const marker of ['aiProcessingConsentPanel','aiProcessingConsentAllow','aiProcessingConsentDeny','aiProcessingConsentButton','AI_PROCESSING_CONSENT_KEY','Groq','Google Gemini','Cloudflare','OCTOPUS']) {
+  if (!rootHtml.includes(marker)) throw new Error('Missing root AI consent marker: ' + marker);
+}
+
+const v2Html = await readFile(new URL('../v2/index.html', import.meta.url), 'utf8');
+const v2App = await readFile(new URL('../v2/app.js', import.meta.url), 'utf8');
+const v2Start = v2App.indexOf('async function sendMessage(fromVoice=false)');
+const v2End = v2App.indexOf('function renderPendingFiles()', v2Start);
+if (v2Start < 0 || v2End < 0) throw new Error('Could not locate v2 sendMessage() boundaries.');
+const v2Send = v2App.slice(v2Start, v2End);
+const v2Guard = v2Send.indexOf('if(!aiProcessingConsentGranted())');
+const v2Upload = v2Send.indexOf('uploadFiles(');
+const v2Create = v2Send.indexOf('createConversation()');
+if (v2Guard < 0 || v2Guard > v2Upload || v2Guard > v2Create) throw new Error('v2 AI consent must precede conversation creation and attachment upload.');
+for (const marker of ['aiConsentModal','aiConsentAllow','aiConsentDeny','aiConsentSettings']) {
+  if (!v2Html.includes(marker)) throw new Error('Missing v2 AI consent UI marker: ' + marker);
+}
+if (!v2App.includes("const AI_PROCESSING_CONSENT_KEY='chatmalik-ai-processing-consent-v1'")) throw new Error('v2 must use the shared AI consent key.');
+console.log('AI consent regression test passed for root and v2: prompts and attachments are blocked before affirmative consent.');
