@@ -6,7 +6,7 @@ export function isImageGenerationIntent(tool, text) {
   const englishCreate = /(?:create|generate|make|draw|design|render)\s+(?:an?\s+)?(?:image|picture|photo|illustration)/i;
   const explicitImageAction = /(?:صورة|صوره|image|picture|photo|bild|imagen|foto|görsel|resim)\s*(?:of|لـ|عن|ل|بـ|باسم|بعنوان|مكتوب|with|for|of a|of an)?\s*.{2,100}(?:باسم|بعنوان|مكتوب|logo|poster|banner|wallpaper|design|تصميم|مكتب|غرفة|شعار|ملصق)/i;
   // Editing intent must explicitly refer to an image; "edit" or "تعديل" alone is too broad.
-  const imageNoun = "(?:الصورة(?:\\s+المرفقة)?|الصوره|صورتي|صورة|image|photo|picture|attached\\s+image|this\\s+photo)";
+  const imageNoun = "(?:الصورة(?:\s+المرفقة)?|الصوره|صورتي|صورة|image|photo|picture|attached\s+image|this\s+photo)";
   const editVerb = "(?:عدّل|عدل|تعديل|حرّر|حرر|حسّن|حسن|ادمج|احذف|أزل|ازيل|edit|modify|enhance|combine|merge|remove|modifier|bearbeiten|editar|modificar)";
   const editAction = new RegExp("(?:" + editVerb + ").{0,80}(?:" + imageNoun + ")|(?:" + imageNoun + ").{0,80}(?:" + editVerb + ")", "i");
   const standaloneRequest = /(?:صورة|صوره|image|picture|photo)\s+(?:مكتب|غرفة|منزل|شعار|واجهة|تصميم|شخصية|منظر|office|room|house|logo|portrait|landscape)(?:$|\s|[،,.!?])/i;
@@ -80,9 +80,9 @@ export function extractExactImageText(userText) {
   if (!request) return null;
 
   const patterns = [
-    /(?:^|\\s)باسم\\s+(.+?)(?=\\s+(?:بشكل|مع|على|داخل|في|بخلفية)|[،,.!?؛\\n]|$)/u,
-    /(?:مكتوب(?:ة)?|النص(?: هو)?|اكتب)\\s*[«"']([^»"']{1,80})[»"']/u,
-    /(?:with text|text reads|saying)\\s*["']([^"']{1,80})["']/i,
+    /(?:^|\s)باسم\s+(.+?)(?=\s+(?:بشكل|مع|على|داخل|في|بخلفية)|[،,.!?؛\n]|$)/u,
+    /(?:مكتوب(?:ة)?|النص(?: هو)?|اكتب)\s*[«"']([^»"']{1,80})[»"']/u,
+    /(?:with text|text reads|saying)\s*["']([^"']{1,80})["']/i,
   ];
 
   for (const pattern of patterns) {
