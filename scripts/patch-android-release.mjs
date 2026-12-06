@@ -1,6 +1,7 @@
 import { readFile, writeFile, stat } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
-const gradleUrl = new URL('../android/app/build.gradle', import.meta.url);
+const gradlePath = process.env.ANDROID_GRADLE_FILE || fileURLToPath(new URL('../android/app/build.gradle', import.meta.url));
 const keystorePath = process.env.ANDROID_UPLOAD_KEYSTORE;
 const storePassword = process.env.ANDROID_UPLOAD_STORE_PASSWORD;
 const keyAlias = process.env.ANDROID_UPLOAD_KEY_ALIAS;
@@ -19,7 +20,7 @@ if (!/^[0-9A-Za-z][0-9A-Za-z.+_-]{0,49}$/.test(versionName)) {
   throw new Error('ANDROID_VERSION_NAME contains unsupported characters.');
 }
 
-let gradle = await readFile(gradleUrl, 'utf8');
+let gradle = await readFile(gradlePath, 'utf8');
 function findBlock(source, openingPattern) {
   const match = openingPattern.exec(source);
   if (!match) throw new Error('Could not locate Android Gradle block.');
@@ -74,5 +75,5 @@ buildTypes = buildTypes.slice(0, releaseBlock.start + 1) + release + buildTypes.
 android = android.slice(0, buildTypesBlock.start + 1) + buildTypes + android.slice(buildTypesBlock.end);
 gradle = gradle.slice(0, androidBlock.start + 1) + android + gradle.slice(androidBlock.end);
 
-await writeFile(gradleUrl, gradle);
+await writeFile(gradlePath, gradle);
 console.log('Configured signed ChatMALIK Android release: versionCode=' + versionCode + ', versionName=' + versionName + ', targetSdk=36.');
