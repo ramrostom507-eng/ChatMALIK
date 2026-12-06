@@ -35,15 +35,15 @@ function findBlock(source, openingPattern) {
 
 const androidBlock = findBlock(gradle, /\bandroid\s*\{/);
 let android = gradle.slice(androidBlock.start + 1, androidBlock.end);
-android = android.replace(/\bcompileSdkVersion\s+[^;\n]+/, 'compileSdkVersion 36')
-  .replace(/\bcompileSdk\s+[^;\n]+/, 'compileSdk 36');
+android = android.replace(/^\s*compileSdkVersion\s+[^;\n]+/m, 'compileSdkVersion 36')
+  .replace(/^\s*compileSdk\s+[^;\n]+/m, 'compileSdk 36');
 const defaultBlock = findBlock(android, /\bdefaultConfig\s*\{/);
 let defaults = android.slice(defaultBlock.start + 1, defaultBlock.end);
-if (/\btargetSdkVersion\s+[^;\n]+/.test(defaults)) defaults = defaults.replace(/\btargetSdkVersion\s+[^;\n]+/, 'targetSdkVersion 36');
-else if (/\btargetSdk\s+[^;\n]+/.test(defaults)) defaults = defaults.replace(/\btargetSdk\s+[^;\n]+/, 'targetSdk 36');
+if (/^\s*targetSdkVersion\s+[^;\n]+/m.test(defaults)) defaults = defaults.replace(/^\s*targetSdkVersion\s+[^;\n]+/m, '        targetSdkVersion 36');
+else if (/^\s*targetSdk\s+[^;\n]+/m.test(defaults)) defaults = defaults.replace(/^\s*targetSdk\s+[^;\n]+/m, '        targetSdk 36');
 else defaults += '\n        targetSdkVersion 36\n';
-defaults = defaults.replace(/\bversionCode\s+\d+/, 'versionCode ' + versionCode);
-if (/\bversionName\s+["'][^"']*["']/.test(defaults)) defaults = defaults.replace(/\bversionName\s+["'][^"']*["']/, 'versionName "' + versionName + '"');
+defaults = defaults.replace(/^\s*versionCode\s+\d+/m, '        versionCode ' + versionCode);
+if (/^\s*versionName\s+["'][^"']*["']/m.test(defaults)) defaults = defaults.replace(/^\s*versionName\s+["'][^"']*["']/m, '        versionName "' + versionName + '"');
 else defaults += '\n        versionName "' + versionName + '"\n';
 android = android.slice(0, defaultBlock.start + 1) + defaults + android.slice(defaultBlock.end);
 
