@@ -3,16 +3,17 @@ export function isImageGenerationIntent(tool, text) {
   const value = typeof text === "string" ? text.trim() : "";
   if (!value) return false;
   const explicitCreation = /(?:أنشئ|انشئ|إنشاء|انشاء|اصنع|صمّم|صمم|ولّد|ولد|توليد|ارسم|ارسملي|اعمل|اعمللي|جهّز|جهز|generate|create|make|draw|design|render|créer|générer|dessine|erstelle|generiere|crear|generar|dibuja|crea|oluştur|üret|создай|сгенерируй)\s*(?:لي\s*)?(?:لي\s*)?(?:صورة|صوره|صور|رسم|تصميم|image|picture|photo|illustration|bild|imagen|foto|görsel|resim|изображение|картинку)/i;
+  const englishCreate = /(?:create|generate|make|draw|design|render)\s+(?:an?\s+)?(?:image|picture|photo|illustration)/i;
   const explicitImageAction = /(?:صورة|صوره|image|picture|photo|bild|imagen|foto|görsel|resim)\s*(?:of|لـ|عن|ل|بـ|باسم|بعنوان|with|for|of a|of an)?\s*.{2,100}(?:باسم|بعنوان|مكتوب|logo|poster|banner|wallpaper|design|تصميم|مكتب|غرفة|شعار|ملصق)/i;
-  const englishCreate = /(?:create|generate|make|draw|design|render)\\s+(?:an?\\s+)?(?:image|picture|photo|illustration)/i;\n  const editAction = /(?:عدّل|عدل|تعديل|حرّر|حرر|حسّن|حسن|ادمج|احذف من الصورة|أزل من الصورة|ازيل من الصورة|edit|modify|enhance|combine|merge|remove from (?:the )?image|modifier|bearbeiten|editar|modificar)/i;
+  const editAction = /(?:عدّل|عدل|تعديل|حرّر|حرر|حسّن|حسن|ادمج|احذف من الصورة|أزل من الصورة|ازيل من الصورة|edit|modify|enhance|combine|merge|remove from (?:the )?image|modifier|bearbeiten|editar|modificar)/i;
   const standaloneRequest = /(?:صورة|صوره|image|picture|photo)\s+(?:مكتب|غرفة|منزل|شعار|واجهة|تصميم|شخصية|منظر|office|room|house|logo|portrait|landscape)(?:$|\s|[،,.!?])/i;
   return explicitCreation.test(value) || englishCreate.test(value) || explicitImageAction.test(value) || editAction.test(value) || standaloneRequest.test(value);
 }
 
 export function buildImagePrompt(userText) {
   const request = userText.trim().slice(0, 4000);
-  const name = request.match(/(?:^|\s)باسم\s+([^،,.!?\n]{1,60})/i)?.[1]?.trim();
-  const exactText = name ? `\nThe exact visible name/text must be written exactly as follows, without translation or spelling changes: "${name}". Make it legible and prominent.` : "";
+  const name = request.match(/(?:^|\s)باسم\s+(.+?)(?:\s+(?:بشكل|مع|على|داخل|في|بخلفية)|[،,.!?]|$)/i)?.[1]?.trim();
+  const exactText = name ? "\nThe exact visible name/text must be written exactly as follows, without translation or spelling changes: \"" + name + "\". Make it legible and prominent." : "";
   return [
     "Create one original image that follows the user's request literally.",
     "Do not substitute an unrelated stock scene, generic image, or different subject.",
