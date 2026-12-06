@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1c34">
+<title>حذف حساب ChatMALIK</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px 14px;min-height:100vh;background:#f4f6f9;color:#182230;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;display:grid;place-items:center}.card{width:min(520px,100%);background:#fff;border:1px solid #e3e8ef;border-radius:20px;padding:28px;box-shadow:0 12px 40px #0b1c3410}h1{margin-top:0;color:#12345b}.muted{color:#667085;line-height:1.7;font-size:14px}label{display:block;font-size:14px;margin:12px 0 5px}input{width:100%;padding:13px;border:1px solid #d0d5dd;border-radius:10px;font:inherit}button{width:100%;margin-top:16px;padding:13px;border:0;border-radius:10px;background:#a83232;color:#fff;font:inherit;font-weight:700}button:disabled{opacity:.55}.status{margin-top:14px;white-space:pre-wrap;line-height:1.7;color:#344054}.check{display:flex;gap:9px;align-items:flex-start;margin-top:14px}.check input{width:auto;margin-top:6px}.links{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;font-size:14px}
+</style>
+</head>
+<body><main class="card">
+<h1>طلب حذف حساب ChatMALIK</h1>
+<p class="muted">هذه الصفحة مخصصة لطلب حذف حسابك حتى إذا لم يعد التطبيق مثبتاً على جهازك. سجّل الدخول باستخدام بريدك وكلمة المرور، ثم أكّد الحذف. سيتم حذف الحساب والمحادثات والرسائل والملفات والذاكرة وسجل النشاط المرتبط بالحساب. الإجراء نهائي ولا يمكن التراجع عنه.</p>
+<form id="deleteForm">
+<label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" required>
+<label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required>
+<label class="check"><input id="confirm" type="checkbox" required><span>أفهم أن حذف الحساب نهائي وسيؤدي إلى إزالة بياناتي المرتبطة به.</span></label>
+<button id="submit" type="submit">تسجيل الدخول وحذف الحساب نهائياً</button>
+</form>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+<div class="links"><a href="./privacy.html">سياسة الخصوصية</a><a href="https://github.com/ramrostom507-eng/ChatMALIK">المشروع الرسمي</a></div>
+</main>
+<script>
+const SUPABASE_URL='https://qitjxsofexftxrrkdvom.supabase.co';
+const SUPABASE_KEY='sb_publishable_QP4lSFt3-eSpMTTcOhReMw_2AMZn8U8';
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+const form=document.getElementById('deleteForm'),button=document.getElementById('submit'),statusBox=document.getElementById('status');
+form.addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(!document.getElementById('confirm').checked)return;
+ button.disabled=true;button.textContent='جارٍ التحقق وتنفيذ الحذف…';statusBox.textContent='جارٍ التحقق من الحساب. لا تغلق الصفحة.';
+ try{
+  const {data:login,error:loginError}=await client.auth.signInWithPassword({email:document.getElementById('email').value.trim(),password:document.getElementById('password').value});
+  if(loginError||!login?.session)throw new Error('تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.');
+  const {data,error}=await client.functions.invoke('account-delete',{body:{confirm:true}});
+  if(error||data?.deleted!==true)throw new Error(data?.error||error?.message||'لم يكتمل حذف الحساب.');
+  await client.auth.signOut({scope:'local'});
+  form.reset();form.style.display='none';
+  statusBox.textContent='تم حذف الحساب والبيانات المرتبطة به بنجاح. يمكنك إغلاق هذه الصفحة.';
+ }catch(error){statusBox.textContent=error?.message||'تعذر إكمال الطلب. حاول مجدداً.';}
+ finally{button.disabled=false;button.textContent='تسجيل الدخول وحذف الحساب نهائياً';}
+});
+</script>
+</body></html>
