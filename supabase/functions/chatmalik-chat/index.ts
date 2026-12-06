@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildImagePrompt, classifyTask, isImageGenerationIntent, selectGeminiModel, selectGroqModel, trimConversationHistory } from "./ai-routing.mjs";
+import { buildImagePrompt, classifyTask, extractExactImageText, isImageGenerationIntent, selectGeminiModel, selectGroqModel, trimConversationHistory } from "./ai-routing.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -295,6 +295,9 @@ Deno.serve(async (req: Request) => {
         }
       }
 
+      const exactOverlayText = extractExactImageText(latestUserText);
+      prompt += "\\n\\nStrict rendering constraints: Do not add any text, lettering, pseudo-letters, numbers, logos, watermarks, flags, or symbols unless explicitly requested. Keep the requested subject faithful. If an exact name is requested, leave a clean blank nameplate near the lower center; the app will add the exact text after generation.";
+      
       let imageBytes: Uint8Array | null = null;
       let outputMime = "image/png";
       let imageProvider = "";
@@ -419,7 +422,7 @@ Deno.serve(async (req: Request) => {
         console.error("Generated image storage error:", uploadError);
         return json({ error: "تم إنشاء الصورة لكن تعذر حفظها في مساحة ملفات المحادثة." }, 500);
       }
-      const imageAttachment = { name: "ChatMALIK-image." + extension, type: outputMime, size: imageBytes.length, path: imagePath };
+      const imageAttachment = { name: "ChatMALIK-image." + extension, type: outputMime, size: imageBytes.length, path: imagePath, ...(exactOverlayText ? { overlay_text: exactOverlayText } : {}) };
       const imageReply = imageAttachments.length
         ? (imageVerified ? "تم تعديل الصورة وفحص مطابقتها وحفظ النتيجة في المحادثة." : "تم تعديل الصورة وحفظها، لكن تعذر إكمال فحص المطابقة الآلي.")
         : (imageVerified ? "تم إنشاء الصورة وفحص مطابقتها لطلبك وحفظها في المحادثة." : "تم إنشاء الصورة وحفظها، لكن تعذر إكمال فحص المطابقة الآلي.");
