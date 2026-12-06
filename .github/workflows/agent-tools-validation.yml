@@ -31,6 +31,7 @@ jobs:
           node --check scripts/generate-ios-icons.mjs
           node scripts/check-inline-js.mjs
           node scripts/test-android-release-patch.mjs
+          node scripts/test-ai-consent-guard.mjs
       - name: Install npm dependencies for Deno type checking
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check Supabase Edge Function types
