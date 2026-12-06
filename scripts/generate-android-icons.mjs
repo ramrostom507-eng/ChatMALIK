@@ -6,7 +6,7 @@ const svg = await (await import('node:fs/promises')).readFile(new URL('../icons/
 const publicIcons = new URL('../icons/', import.meta.url);
 await mkdir(publicIcons, { recursive: true });
 for (const [name, size] of [['icon-192.png', 192], ['icon-512.png', 512], ['maskable-512.png', 512], ['apple-touch-icon.png', 180]]) {
-  const image = sharp(svg).resize(size, size);
+  const image = sharp(svg).resize(name === 'maskable-512.png' ? 410 : size, name === 'maskable-512.png' ? 410 : size);
   const output = name === 'maskable-512.png'
     ? await sharp({ create: { width: size, height: size, channels: 4, background: '#061A35' } }).composite([{ input: await image.png().toBuffer(), gravity: 'center' }]).png().toBuffer()
     : await image.png().toBuffer();
