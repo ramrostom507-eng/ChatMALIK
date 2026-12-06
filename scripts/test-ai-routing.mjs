@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { buildImagePrompt, classifyTask, isImageGenerationIntent, selectGroqModel } from "../supabase/functions/chatmalik-chat/ai-routing.mjs";
+
+const imageCases = [
+  ["image", "anything", true],
+  [null, "إنشاء صورة مكتب فخم باسم رستم", true],
+  [null, "أنشئ لي صورة قصر على البحر", true],
+  [null, "صورة مكتب باسم رستم بشكل فخم", true],
+  [null, "Create an image of a luxury office", true],
+  [null, "Please edit this photo", true],
+  [null, "ما رأيك بهذه الصورة؟", false],
+  [null, "اشرح لي كيف تعمل الصور", false],
+];
+for (const [tool, text, expected] of imageCases) {
+  assert.equal(isImageGenerationIntent(tool, text), expected, String(text));
+}
+const prompt = buildImagePrompt("إنشاء صورة مكتب فخم باسم رستم");
+assert.match(prompt, /رستم/);
+assert.match(prompt, /original image/);
+assert.equal(classifyTask("حلل هذه الخطة خطوة بخطوة", false), "reasoning");
+assert.equal(classifyTask("اكتب دالة JavaScript", false), "coding");
+assert.equal(classifyTask("ما في هذه الصورة؟", true), "vision");
+assert.equal(selectGroqModel("reasoning"), "openai/gpt-oss-120b");
+assert.equal(selectGroqModel("coding", { coding: "org/model-v2" }), "org/model-v2");
+console.log("AI routing tests passed (12 assertions).");
