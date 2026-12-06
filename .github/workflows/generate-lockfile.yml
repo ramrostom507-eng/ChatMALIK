@@ -33,6 +33,9 @@ jobs:
       - name: Resolve and write npm lockfile
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
+      - name: Update vulnerable transitive dependencies within allowed ranges
+        run: npm audit fix --package-lock-only --ignore-scripts --no-fund
+
       - name: Install exactly the locked dependency graph
         run: npm ci --ignore-scripts --no-audit --no-fund
 
