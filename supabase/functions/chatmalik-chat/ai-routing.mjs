@@ -43,3 +43,22 @@ export function selectGroqModel(task, configured = {}) {
   const candidate = configured[task]?.trim();
   return candidate && /^[a-zA-Z0-9._/-]{3,120}$/.test(candidate) ? candidate : defaults[task];
 }
+
+
+export function trimConversationHistory(rows, options = {}) {
+  const maxMessages = Number.isInteger(options.maxMessages) ? Math.max(1, Math.min(40, options.maxMessages)) : 24;
+  const maxChars = Number.isInteger(options.maxChars) ? Math.max(1000, Math.min(80000, options.maxChars)) : 48000;
+  const maxMessageChars = Number.isInteger(options.maxMessageChars) ? Math.max(500, Math.min(12000, options.maxMessageChars)) : 8000;
+  const source = Array.isArray(rows) ? rows.slice(-maxMessages) : [];
+  const selected = [];
+  let remaining = maxChars;
+  for (let index = source.length - 1; index >= 0; index--) {
+    const row = source[index] || {};
+    const content = typeof row.content === "string" ? row.content : "";
+    const allowance = Math.min(maxMessageChars, remaining);
+    if (allowance <= 0) break;
+    selected.unshift({ role: row.role === "assistant" ? "assistant" : "user", content: content.slice(-allowance) });
+    remaining -= Math.min(content.length, allowance);
+  }
+  return selected;
+}
