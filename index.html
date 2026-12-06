@@ -739,7 +739,12 @@ function trackInitialAnalyticsEvents(){
  if(chatMALIKNativePlatform||chatMALIKStandalone)recordChatMALIKEvent('app_open');
 }
 if(analyticsConsentGranted())trackInitialAnalyticsEvents();
-else if(localStorage.getItem(ANALYTICS_CONSENT_KEY)!=='denied')showAnalyticsConsent();
+else{
+ localStorage.removeItem('chatmalik-visitor-id');
+ localStorage.removeItem('chatmalik-android-first-open');
+ sessionStorage.removeItem('chatmalik-session-id');
+ if(localStorage.getItem(ANALYTICS_CONSENT_KEY)!=='denied')showAnalyticsConsent();
+}
 $('analyticsAllow').addEventListener('click',()=>setAnalyticsConsent(true));
 $('analyticsDeny').addEventListener('click',()=>setAnalyticsConsent(false));
 $('analyticsConsentButton').addEventListener('click',()=>{updateAnalyticsConsentText();showAnalyticsConsent();});
