@@ -2,7 +2,7 @@ name: Agent tools validation
 
 on:
   pull_request:
-    branches: ["main"]
+    branches: ["main", "agent-tools-foundation"]
   push:
     branches: ["agent-tools-foundation", "feat/ai-brain-orchestrator-v1"]
 
