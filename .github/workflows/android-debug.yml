@@ -104,6 +104,11 @@ jobs:
 
       - name: Build CI-only release AAB and APK
         if: github.ref == 'refs/heads/agent-tools-foundation'
+        env:
+          ANDROID_UPLOAD_KEYSTORE: ${{ runner.temp }}/chatmalik-ci-test.jks
+          ANDROID_UPLOAD_STORE_PASSWORD: ci-test-password
+          ANDROID_UPLOAD_KEY_ALIAS: chatmalik-ci-test
+          ANDROID_UPLOAD_KEY_PASSWORD: ci-test-password
         working-directory: android
         run: ./gradlew --no-daemon --stacktrace --console=plain --max-workers=2 bundleRelease assembleRelease
 
