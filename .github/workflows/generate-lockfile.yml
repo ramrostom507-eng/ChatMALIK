@@ -33,11 +33,11 @@ jobs:
       - name: Resolve and write npm lockfile
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
-      - name: Update vulnerable transitive dependencies within allowed ranges
-        run: npm audit fix --ignore-scripts --no-fund
-
-      - name: Reconcile the installed dependency graph with the audited lockfile
+      - name: Install exact audited dependency graph
         run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Audit the patched dependency graph
+        run: npm audit --audit-level=high
 
       - name: Audit the locked dependency graph
         run: npm audit --audit-level=high
