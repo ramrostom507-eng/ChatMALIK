@@ -27,6 +27,8 @@ jobs:
           node --check scripts/patch-android-release.mjs
           node --check scripts/test-android-release-patch.mjs
           node --check scripts/generate-android-icons.mjs
+          node --check scripts/patch-ios-info.mjs
+          node --check scripts/generate-ios-icons.mjs
           node scripts/check-inline-js.mjs
           node scripts/test-android-release-patch.mjs
       - name: Install npm dependencies for Deno type checking
