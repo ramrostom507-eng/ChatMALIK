@@ -526,7 +526,7 @@ ${memoryInstructions}`;
             method: "POST",
             headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
             body: JSON.stringify({
-              systemInstruction: { parts: [{ text: instructions + "\\nاستخدم بحث Google المدمج لجلب معلومات حديثة، وميّز بين الحقائق المؤكدة وما لم تتمكن من التحقق منه." }] },
+              systemInstruction: { parts: [{ text: instructions + "\nاستخدم بحث Google المدمج لجلب معلومات حديثة، وميّز بين الحقائق المؤكدة وما لم تتمكن من التحقق منه." }] },
               contents: searchContents,
               tools: [{ google_search: {} }],
               generationConfig: { maxOutputTokens: 1400, temperature: 0.3 },
@@ -538,7 +538,7 @@ ${memoryInstructions}`;
         const searchText = (searchPayload?.candidates?.[0]?.content?.parts || [])
           .filter((part: any) => typeof part?.text === "string")
           .map((part: any) => part.text)
-          .join("\\n")
+          .join("\n")
           .trim();
         if (searchResponse.ok && searchText) {
           result = { output: [{ content: [{ type: "output_text", text: searchText }] }] };
