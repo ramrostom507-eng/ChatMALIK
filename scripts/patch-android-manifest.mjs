@@ -9,7 +9,7 @@ const permissions = [
 ];
 
 const applicationTag = '<application';
-const applicationOpen = xml.match(/<application\\b[^>]*>/);
+const applicationOpen = xml.match(/<application\b[^>]*>/);
 if (!applicationOpen) throw new Error('Android application element was not found.');
 let applicationElement = applicationOpen[0];
 if (!/android:allowBackup=/.test(applicationElement)) applicationElement = applicationElement.replace(/>$/, ' android:allowBackup="false">');
