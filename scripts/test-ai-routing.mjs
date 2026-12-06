@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildImagePrompt, classifyTask, isImageGenerationIntent, selectGroqModel } from "../supabase/functions/chatmalik-chat/ai-routing.mjs";
+import { buildImagePrompt, classifyTask, isImageGenerationIntent, selectGroqModel, trimConversationHistory } from "../supabase/functions/chatmalik-chat/ai-routing.mjs";
 
 const imageCases = [
   ["image", "anything", true],
@@ -23,3 +23,9 @@ assert.equal(classifyTask("ما في هذه الصورة؟", true), "vision");
 assert.equal(selectGroqModel("reasoning"), "openai/gpt-oss-120b");
 assert.equal(selectGroqModel("coding", { coding: "org/model-v2" }), "org/model-v2");
 console.log("AI routing tests passed (12 assertions).");
+
+const history = Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: "message-" + i + "-".repeat(20) }));
+const bounded = trimConversationHistory(history, { maxMessages: 20, maxChars: 2000, maxMessageChars: 300 });
+assert.equal(bounded.length, 20);
+assert.match(bounded.at(-1).content, /message-29/);
+assert.ok(bounded.reduce((sum, item) => sum + item.content.length, 0) <= 2000);
