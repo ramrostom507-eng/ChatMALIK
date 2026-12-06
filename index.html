@@ -9,9 +9,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./icons/icon.svg">
+
 <title>ChatMALIK — مساعدك الذكي</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
 <style>
 :root{color-scheme:light;--bg:#ffffff;--panel:#ffffff;--panel2:#f3f5f8;--line:#e2e6ec;--text:#202124;--muted:#667085;--gold:#d8b56d;--blue:#3478c8}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#182944 0,#0b1220 55%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;min-height:100vh}
@@ -145,6 +147,10 @@ body.light-theme .integrations-panel,body.light-theme .plus-panel,body.light-the
 body.light-theme .settings-save,body.light-theme .integration-connect{background:#e8f1fb!important;color:#245b91!important;border-color:#cbdced!important}
 body.light-theme .plus-btn{background:#eef4fb!important;color:#245b91!important;border-color:#d7e5f5!important;box-shadow:none!important}
 
+
+.analytics-consent{position:fixed;z-index:1500;left:14px;right:14px;bottom:14px;max-width:760px;margin:auto;background:#fff;border:1px solid #d5deea;border-radius:16px;box-shadow:0 12px 40px #0b1c3428;padding:16px;color:#182230}.analytics-consent[hidden]{display:none!important}.analytics-consent strong{display:block;color:#12345b;margin-bottom:6px}.analytics-consent p{font-size:13px;line-height:1.7;margin:0 0 12px;color:#475467}.analytics-consent-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.analytics-consent-actions button{border:1px solid #d0d5dd;border-radius:9px;padding:9px 13px;font:inherit;font-size:13px}.analytics-consent-actions .allow{background:#123c6b;color:#fff;border-color:#123c6b}.analytics-consent-actions a{font-size:12px;color:#155a9e}
+
+.ai-consent-overlay{position:fixed;inset:0;z-index:2100;background:#061a35b8;display:grid;place-items:center;padding:18px}.ai-consent-overlay[hidden]{display:none!important}.ai-consent-card{width:min(620px,100%);max-height:88vh;overflow:auto;background:#fff;color:#182230;border:1px solid #d5deea;border-radius:18px;box-shadow:0 20px 70px #061a3566;padding:22px}.ai-consent-card strong{display:block;color:#12345b;font-size:18px;margin-bottom:10px}.ai-consent-card p{font-size:14px;line-height:1.85;color:#344054;margin:0 0 12px}.ai-consent-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:16px}.ai-consent-actions button{border:1px solid #d0d5dd;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600}.ai-consent-actions .allow{background:#123c6b;color:#fff;border-color:#123c6b}.ai-consent-actions a{font-size:13px;color:#155a9e}
 </style></head>
 <body class="light-theme">
 <div class="shell">
@@ -163,7 +169,7 @@ body.light-theme .plus-btn{background:#eef4fb!important;color:#245b91!important;
 <button class="attach-btn icon-button" id="voiceChat" type="button" aria-label="محادثة صوتية" title="محادثة صوتية" aria-pressed="false">◖))<span id="voiceChatLabel" class="sr-only">محادثة صوتية</span></button>
 <input id="imageInput" type="file" accept="image/*" multiple hidden>
 <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
-<input id="fileInput" type="file" accept=".pdf,.txt,.csv,.md,.json,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf,.odt,.html,.xml" multiple hidden>
+<input id="fileInput" type="file" accept=".pdf,.txt,.csv,.md,.json,.docx,.xlsx,.html,.xml" multiple hidden>
 </div>
 <div class="tools-panel" id="toolsPanel">
 <button class="tool-btn" type="button" data-tool="web">🌐 <span id="webToolLabel">البحث على الإنترنت</span></button>
@@ -193,7 +199,7 @@ body.light-theme .plus-btn{background:#eef4fb!important;color:#245b91!important;
 </div>
 <div class="admin-daily"><b>نشاط آخر 14 يوماً</b><div class="admin-daily-list" id="adminDailyActivity"></div></div>
 <p class="admin-note" id="nativeInstallStatus">تنزيلات APK تُقرأ من ملفات الإصدارات العامة على GitHub. قياس Android يسجل أول فتح فريد للتطبيق؛ ولا يحسب من نزّل الملف ولم يفتحه.</p>
-<h3>المديرون</h3><div class="admin-list" id="adminList"></div><div class="admin-actions"><button id="addAdmin" type="button">＋ إضافة مدير</button><button id="refreshAdmin" type="button">تحديث الإحصائيات</button></div><p class="admin-note">الزوار المميزون محسوبون بمعرّف متصفح مجهول؛ قد يُحسب الشخص نفسه أكثر من مرة إذا استخدم أجهزة أو متصفحات مختلفة أو حذف بيانات التصفح. الحسابات المسجلة لا تعني عدد الزوار.</p><div class="status" id="adminStatus"></div></div></div>\n<div class="settings-panel" id="settingsPanel"><div class="settings-card"><div class="settings-head"><h2 style="margin:0">إعدادات ChatMALIK</h2><button class="ghost" id="settingsClose" type="button">إغلاق ✕</button></div><div class="settings-grid"><label class="settings-field">أسلوب المساعد<select id="prefStyle"><option value="balanced">متوازن وودود</option><option value="professional">احترافي ورسمي</option><option value="friendly">ودود وبسيط</option><option value="creative">إبداعي ومبتكر</option></select></label><label class="settings-field">طول الإجابة<select id="prefLength"><option value="balanced">متوسطة</option><option value="concise">مختصرة</option><option value="detailed">مفصلة</option></select></label><label class="settings-field">مظهر التطبيق<select id="prefTheme"><option value="light">أبيض</option></select></label><label class="settings-field">لغة الواجهة<select id="prefLanguage"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="tr">Türkçe</option><option value="it">Italiano</option><option value="pt">Português</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option></select></label><p class="settings-help">تُحفظ هذه التفضيلات في بيانات حسابك لتبقى معك عند تسجيل الدخول من جهاز آخر. خيارات الذاكرة المتقدمة والصوت وإدارة البيانات ستُفعّل بعد تجهيز وظائفها الفعلية.</p><button class="settings-save" id="settingsSave" type="button">حفظ الإعدادات</button><div class="status" id="settingsStatus"></div></div></div></div>
+<h3>المديرون</h3><div class="admin-list" id="adminList"></div><div class="admin-actions"><button id="addAdmin" type="button">＋ إضافة مدير</button><button id="refreshAdmin" type="button">تحديث الإحصائيات</button></div><p class="admin-note">الزوار المميزون محسوبون بمعرّف متصفح عشوائي؛ قد يُحسب الشخص نفسه أكثر من مرة إذا استخدم أجهزة أو متصفحات مختلفة أو حذف بيانات التصفح. الحسابات المسجلة لا تعني عدد الزوار.</p><div class="status" id="adminStatus"></div></div></div>\n<div class="settings-panel" id="settingsPanel"><div class="settings-card"><div class="settings-head"><h2 style="margin:0">إعدادات ChatMALIK</h2><button class="ghost" id="settingsClose" type="button">إغلاق ✕</button></div><div class="settings-grid"><label class="settings-field">أسلوب المساعد<select id="prefStyle"><option value="balanced">متوازن وودود</option><option value="professional">احترافي ورسمي</option><option value="friendly">ودود وبسيط</option><option value="creative">إبداعي ومبتكر</option></select></label><label class="settings-field">طول الإجابة<select id="prefLength"><option value="balanced">متوسطة</option><option value="concise">مختصرة</option><option value="detailed">مفصلة</option></select></label><label class="settings-field">مظهر التطبيق<select id="prefTheme"><option value="light">أبيض</option></select></label><label class="settings-field">لغة الواجهة<select id="prefLanguage"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="tr">Türkçe</option><option value="it">Italiano</option><option value="pt">Português</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option></select></label><p class="settings-help">تُحفظ هذه التفضيلات في بيانات حسابك لتبقى معك عند تسجيل الدخول من جهاز آخر. خيارات الذاكرة المتقدمة والصوت وإدارة البيانات ستُفعّل بعد تجهيز وظائفها الفعلية.</p><button class="settings-save" id="settingsSave" type="button">حفظ الإعدادات</button><div class="status" id="settingsStatus"></div><div class="settings-help" style="margin-top:16px"><b>الخصوصية وإدارة الحساب</b><div style="margin-top:8px"><button class="settings-save" id="analyticsConsentButton" type="button">إعدادات قياسات الاستخدام</button><div style="margin-top:8px"><button class="settings-save" id="aiProcessingConsentButton" type="button">إعدادات معالجة الذكاء الاصطناعي</button></div></div><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px"><a href="./privacy.html">سياسة الخصوصية</a><a href="./delete-account.html">طلب حذف الحساب عبر الويب</a><a href="./support.html">الدعم والمساعدة</a></div></div><div style="border-top:1px solid #dfe4ea;padding-top:14px;margin-top:12px"><button class="settings-save" id="deleteAccountButton" type="button" style="background:#a83232;color:#fff;border-color:#a83232">حذف حسابي وجميع بياناتي</button><p class="settings-help">الحذف نهائي ويزيل المحادثات والملفات المرتبطة بالحساب. سيُطلب منك تأكيد كلمة المرور.</p></div></div></div></div>
 <div class="integrations-panel" id="integrationsPanel"><div class="integrations-card"><div class="integrations-head"><div><h2 style="margin:0">مركز تطبيقات ChatMALIK</h2><small style="color:#9aabc2">اربط خدماتك المفضلة بمساعدك الذكي</small></div><button class="ghost" id="integrationsClose" type="button">إغلاق ✕</button></div><p class="integrations-intro">من هنا ستدير اتصالاتك الخارجية وتحدد ما تسمح لـ ChatMALIK بالوصول إليه. لن يتم ربط أي حساب أو منح صلاحية دون موافقتك الصريحة.</p><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0"><button class="integration-connect" id="testOctopusConnection" type="button">اختبار اتصال OCTOPUS</button><span id="octopusHealthStatus" role="status" aria-live="polite" style="font-size:13px;color:#667085">لم يتم الاختبار بعد</span></div><div id="integrationStatus" class="integration-foot" role="status" aria-live="polite">اختر خدمة لعرض خطوات تجهيز الربط.</div><div class="integration-grid">
 <div class="integration-item"><div class="integration-title"><span class="integration-icon">✉️</span> Gmail</div><div class="integration-desc">البحث في الرسائل وكتابة مسودات والرد بعد موافقتك.</div><div class="integration-state">غير مربوط — يحتاج إعداد OAuth</div><button class="integration-connect" data-integration="Gmail">إعداد الربط</button></div>
 <div class="integration-item"><div class="integration-title"><span class="integration-icon">📁</span> Google Drive</div><div class="integration-desc">العثور على الملفات وقراءتها وتنظيمها وفق الصلاحيات.</div><div class="integration-state">غير مربوط — يحتاج إعداد OAuth</div><button class="integration-connect" data-integration="Google Drive">إعداد الربط</button></div>
@@ -203,7 +209,12 @@ body.light-theme .plus-btn{background:#eef4fb!important;color:#245b91!important;
 <div class="integration-item"><div class="integration-title"><span class="integration-icon">✈️</span> Telegram</div><div class="integration-desc">ربط بوت تيليغرام لاستقبال الأوامر والإشعارات.</div><div class="integration-state">غير مربوط — يحتاج إعداد Bot</div><button class="integration-connect" data-integration="Telegram">إعداد الربط</button></div>
 <div class="integration-item"><div class="integration-title"><span class="integration-icon">🧩</span> Slack</div><div class="integration-desc">قراءة القنوات المصرح بها وإرسال الرسائل المعتمدة.</div><div class="integration-state">غير مربوط — يحتاج إعداد OAuth</div><button class="integration-connect" data-integration="Slack">إعداد الربط</button></div>
 <div class="integration-item"><div class="integration-title"><span class="integration-icon">📓</span> Notion</div><div class="integration-desc">البحث في صفحاتك وقواعد بياناتك وإنشاء محتوى جديد.</div><div class="integration-state">غير مربوط — يحتاج إعداد OAuth</div><button class="integration-connect" data-integration="Notion">إعداد الربط</button></div>
-</div><div class="integration-foot">حالة التنفيذ الحالية: تم تجهيز واجهة مركز التطبيقات فقط. الربط الفعلي غير مفعّل بعد؛ يلزم إعداد تطبيق OAuth أو مفاتيح API لكل مزوّد، ثم حفظ الأسرار في الخادم لا في المتصفح. لن تظهر أي خدمة على أنها متصلة قبل اختبار اتصالها بنجاح.</div></div></div><div class="authwrap" id="auth"><div class="auth"><div class="brand" style="padding:0 0 18px"><div class="logo">M</div><div><strong>ChatMALIK</strong><small id="accountLabel">حسابك الشخصي</small></div></div><h2 id="authTitle">تسجيل الدخول</h2><p id="authDescription">سجّل الدخول لحفظ محادثاتك والوصول إليها لاحقاً.</p><form id="authForm" autocomplete="on"><input id="email" name="username" type="email" autocomplete="username" placeholder="البريد الإلكتروني" required><input id="password" name="password" type="password" autocomplete="current-password" placeholder="كلمة المرور" required><button class="primary" id="authSubmit" type="submit">دخول</button></form><button class="switch" id="forgotPassword">نسيت كلمة المرور؟</button><button class="switch" id="authSwitch">إنشاء حساب جديد</button><div class="status" id="authStatus"></div></div></div>
+</div><div class="integration-foot">حالة التنفيذ الحالية: تم تجهيز واجهة مركز التطبيقات فقط. الربط الفعلي غير مفعّل بعد؛ يلزم إعداد تطبيق OAuth أو مفاتيح API لكل مزوّد، ثم حفظ الأسرار في الخادم لا في المتصفح. لن تظهر أي خدمة على أنها متصلة قبل اختبار اتصالها بنجاح.</div></div></div><div class="authwrap" id="auth"><div class="auth"><div class="brand" style="padding:0 0 18px"><div class="logo">M</div><div><strong>ChatMALIK</strong><small id="accountLabel">حسابك الشخصي</small></div></div><h2 id="authTitle">تسجيل الدخول</h2><p id="authDescription">سجّل الدخول لحفظ محادثاتك والوصول إليها لاحقاً.</p><form id="authForm" autocomplete="on"><input id="email" name="username" type="email" autocomplete="username" placeholder="البريد الإلكتروني" required><input id="password" name="password" type="password" autocomplete="current-password" placeholder="كلمة المرور" required><button class="primary" id="authSubmit" type="submit">دخول</button></form><button class="switch" id="forgotPassword">نسيت كلمة المرور؟</button><button class="switch" id="authSwitch">إنشاء حساب جديد</button><div class="status" id="authStatus"></div><div style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12px"><a href="./privacy.html">سياسة الخصوصية</a><a href="./delete-account.html">حذف الحساب</a><a href="./support.html">الدعم</a></div></div></div>
+<div class="analytics-consent" id="analyticsConsentPanel" hidden role="dialog" aria-labelledby="analyticsConsentTitle">
+ <strong id="analyticsConsentTitle">السماح بقياسات الاستخدام الاختيارية؟</strong>
+ <p id="analyticsConsentText">يمكنك السماح بتسجيل أحداث مثل فتح التطبيق وتسجيل الدخول وإرسال رسالة لتحسين الخدمة. تُربط الأحداث بمعرّف زائر وجلسة، وبحسابك عند تسجيل الدخول. لا يُرسل نص رسائلك ضمن هذه الإحصاءات. يمكنك الرفض أو تغيير اختيارك لاحقاً من الإعدادات.</p>
+ <div class="analytics-consent-actions"><button class="allow" id="analyticsAllow" type="button">السماح</button><button id="analyticsDeny" type="button">لا، شكراً</button><a href="./privacy.html">سياسة الخصوصية</a></div>
+</div>
 <script>
 const SUPABASE_URL='https://qitjxsofexftxrrkdvom.supabase.co';
 const SUPABASE_KEY='sb_publishable_QP4lSFt3-eSpMTTcOhReMw_2AMZn8U8';
@@ -229,6 +240,24 @@ function loadChatPreferences(){const saved=session?.user?.user_metadata?.chatmal
 async function saveChatPreferences(){if(!session)return;$('settingsSave').disabled=true;$('settingsStatus').textContent='جارٍ حفظ الإعدادات...';const next={style:$('prefStyle').value,length:$('prefLength').value,theme:$('prefTheme').value};const selectedLanguage=$('prefLanguage').value;const {data,error}=await db.auth.updateUser({data:{chatmalik_preferences:next}});$('settingsSave').disabled=false;if(error){$('settingsStatus').textContent='تعذر الحفظ: '+error.message;return;}chatPreferences=next;session.user=data.user;applyTheme(next.theme);applyLanguage(selectedLanguage);$('settingsStatus').textContent='تم حفظ إعداداتك بنجاح.';}
 $('settingsButton').addEventListener('click',()=>{if(!session)return;loadChatPreferences();$('prefLanguage').value=currentLang;$('settingsStatus').textContent='';$('settingsPanel').style.display='grid';});
 $('settingsClose').addEventListener('click',()=>$('settingsPanel').style.display='none');
+$('deleteAccountButton').addEventListener('click',async()=>{
+ if(!session?.user?.email){alert('سجّل الدخول أولاً.');return;}
+ if(!confirm('هل أنت متأكد من حذف حساب ChatMALIK نهائياً؟ سيتم حذف محادثاتك ورسائلك وملفاتك وذاكرتك. لا يمكن التراجع عن هذا الإجراء.'))return;
+ const password=prompt('للحماية، أدخل كلمة مرور حسابك لتأكيد هويتك:');if(!password)return;
+ const button=$('deleteAccountButton');button.disabled=true;button.textContent='جارٍ التحقق والحذف…';
+ try{
+  const verified=await db.auth.signInWithPassword({email:session.user.email,password});
+  if(verified.error)throw new Error('تعذر التحقق من كلمة المرور. لم يتم حذف الحساب.');
+  session=verified.data.session;
+  const result=await db.functions.invoke('account-delete',{body:{confirm:true}});
+  if(result.error)throw new Error(result.data?.error||result.error.message||'تعذر إكمال طلب الحذف.');
+  try{await db.auth.signOut({scope:'local'});}catch{}
+  try{localStorage.removeItem('sb-qitjxsofexftxrrkdvom-auth-token');localStorage.removeItem(CHAT_MALIK_LAST_ACCOUNT_KEY);}catch{}
+  session=null;currentConversation=null;$('settingsPanel').style.display='none';await refresh();
+  alert('تم حذف حسابك وبياناته المرتبطة بنجاح.');
+ }catch(error){alert(error?.message||'تعذر حذف الحساب. حاول مجدداً.');}
+ finally{button.disabled=false;button.textContent='حذف حسابي وجميع بياناتي';}
+});
 $('testOctopusConnection').addEventListener('click',async()=>{
   const output=$('octopusHealthStatus'),button=$('testOctopusConnection');
   if(!session){output.textContent='سجّل الدخول أولاً لإجراء اختبار موثّق.';return;}
@@ -260,7 +289,7 @@ async function loadConversations(){const {data,error}=await db.from('conversatio
 async function newConversation(){const {data,error}=await db.from('conversations').insert({user_id:session.user.id,title:tr('newTitle')}).select('id').single();if(error){alert(tr('createError')+error.message);return}currentConversation=data.id;$('messages').innerHTML='';$('welcome').style.display='block';await loadConversations();$('prompt').focus()}
 async function openConversation(id){currentConversation=id;$('welcome').style.display='none';const {data,error}=await db.from('messages').select('id,role,content,created_at,attachments').eq('conversation_id',id).order('created_at');if(error){alert(tr('loadError')+error.message);return}$('messages').innerHTML='';for(const message of(data||[]))await addMessage(message);await loadConversations();$('side').classList.remove('open')}
 async function addMessage(m){const d=document.createElement('div');d.className='msg '+(m.role==='user'?'user':'assistant');d.dir='auto';d.textContent=m.content||'';if(m.role==='assistant'&&String(m.content||'').trim()){const audioButton=document.createElement('button');audioButton.type='button';audioButton.className='message-audio-button';audioButton.textContent='🔊 استمع إلى الرد';audioButton.setAttribute('aria-label','استمع إلى هذا الرد');audioButton.addEventListener('click',()=>speakReply(m.content));d.appendChild(audioButton)}if(Array.isArray(m.attachments)&&m.attachments.length&&session){const wrap=document.createElement('div');wrap.className='msg-attachments';for(const file of m.attachments){if(!file||typeof file.path!=='string'||!file.path.startsWith(session.user.id+'/'+currentConversation+'/'))continue;const {data,error}=await db.storage.from('chatmalik-attachments').createSignedUrl(file.path,3600);if(error||!data?.signedUrl)continue;if(String(file.type||'').startsWith('image/')){const img=document.createElement('img');img.className='msg-attachment-image';img.src=data.signedUrl;img.alt=file.name||'Image attachment';img.loading='lazy';wrap.appendChild(img)}else if(String(file.type||'').startsWith('video/')){const video=document.createElement('video');video.controls=true;video.playsInline=true;video.src=data.signedUrl;video.style.maxWidth='100%';video.style.borderRadius='12px';wrap.appendChild(video)}else{const link=document.createElement('a');link.className='msg-file-link';link.href=data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='📎 '+(file.name||'Open attachment');wrap.appendChild(link)}}if(wrap.childNodes.length)d.appendChild(wrap)}$('messages').appendChild(d);$('messages').scrollTop=$('messages').scrollHeight}
-async function sendMessage(){if(!session){showAuth(true);status('سجّل الدخول أولاً لإرسال الرسائل. إذا كنت قد سجلت الدخول، انتظر لحظة حتى تُستعاد الجلسة ثم حاول مجدداً.');$('prompt').focus();return;}const text=$('prompt').value.trim();if(!text&&!pendingFiles.length)return;if(text.length>8000){alert(tr('tooLong'));return}const allowPaidVideo=activeTool==='video'?confirm('إنشاء فيديو مسودة 5 ثوانٍ بدقة 720p. التكلفة التقديرية 0.025 دولار. هل توافق على تكلفة هذا الطلب؟'):false;if(activeTool==='video'&&!allowPaidVideo)return;if(!currentConversation)await newConversation();if(!currentConversation)return;$('send').disabled=true;$('send').textContent='…';let uploaded=[];try{if(pendingFiles.length)uploaded=await uploadPendingFiles(currentConversation)}catch(uploadError){alert('تعذر رفع المرفق: '+uploadError.message);$('send').disabled=false;$('send').textContent=tr('send');return}const savedText=(text||'')+(uploaded.length?'\\n\\n[تم إرفاق: '+uploaded.map(x=>x.name).join('، ')+']':'');pendingFiles=[];renderAttachments();$('prompt').value='';$('welcome').style.display='none';$('send').disabled=true;$('send').textContent='…';const {error:saveError}=await db.from('messages').insert({conversation_id:currentConversation,role:'user',content:savedText,attachments:uploaded.map(({name,type,size,path})=>({name,type,size,path}))});if(saveError){alert(tr('sendError')+saveError.message);$('send').disabled=false;$('send').textContent=tr('send');return}await addMessage({role:'user',content:savedText,attachments:uploaded.map(({name,type,size,path})=>({name,type,size,path}))});const conversationId=currentConversation;await db.from('conversations').update({updated_at:new Date().toISOString(),title:text.slice(0,45)}).eq('id',conversationId);const pending=document.createElement('div');pending.className='msg assistant';pending.textContent=tr('thinking');pending.id='pendingReply';$('messages').appendChild(pending);$('messages').scrollTop=$('messages').scrollHeight;const {data:authData,error:authError}=await db.auth.getSession();let activeSession=authData?.session||null;if(!activeSession&&session?.refresh_token){const refreshed=await db.auth.refreshSession();if(!refreshed.error)activeSession=refreshed.data?.session||null;}if(!activeSession){pending.remove();session=null;showAuth(true);status('انتهت جلسة الدخول أو لم تُحمّل بعد. سجّل الدخول مجدداً ثم أعد إرسال رسالتك.');$('send').disabled=false;$('send').textContent=tr('send');return;}session=activeSession;let data=null,error=null;
+async function sendMessage(){if(!session){showAuth(true);status('سجّل الدخول أولاً لإرسال الرسائل. إذا كنت قد سجلت الدخول، انتظر لحظة حتى تُستعاد الجلسة ثم حاول مجدداً.');$('prompt').focus();return;}const text=$('prompt').value.trim();if(!text&&!pendingFiles.length)return;if(text.length>8000){alert(tr('tooLong'));return}if(!aiProcessingConsentGranted()){const accepted=await requestAiProcessingConsent();if(!accepted){status((document.documentElement.lang||'ar').toLowerCase().startsWith('ar')?'لم يتم إرسال الرسالة أو المرفقات. يمكنك تغيير اختيارك من إعدادات الخصوصية.':'Nothing was sent. You can change this choice in Privacy settings.');return;}}const allowPaidVideo=activeTool==='video'?confirm('إنشاء فيديو مسودة 5 ثوانٍ بدقة 720p. التكلفة التقديرية 0.025 دولار. هل توافق على تكلفة هذا الطلب؟'):false;if(activeTool==='video'&&!allowPaidVideo)return;if(!currentConversation)await newConversation();if(!currentConversation)return;$('send').disabled=true;$('send').textContent='…';let uploaded=[];try{if(pendingFiles.length)uploaded=await uploadPendingFiles(currentConversation)}catch(uploadError){alert('تعذر رفع المرفق: '+uploadError.message);$('send').disabled=false;$('send').textContent=tr('send');return}const savedText=(text||'')+(uploaded.length?'\\n\\n[تم إرفاق: '+uploaded.map(x=>x.name).join('، ')+']':'');pendingFiles=[];renderAttachments();$('prompt').value='';$('welcome').style.display='none';$('send').disabled=true;$('send').textContent='…';const {error:saveError}=await db.from('messages').insert({conversation_id:currentConversation,role:'user',content:savedText,attachments:uploaded.map(({name,type,size,path})=>({name,type,size,path}))});if(saveError){alert(tr('sendError')+saveError.message);$('send').disabled=false;$('send').textContent=tr('send');return}await addMessage({role:'user',content:savedText,attachments:uploaded.map(({name,type,size,path})=>({name,type,size,path}))});const conversationId=currentConversation;await db.from('conversations').update({updated_at:new Date().toISOString(),title:text.slice(0,45)}).eq('id',conversationId);const pending=document.createElement('div');pending.className='msg assistant';pending.textContent=tr('thinking');pending.id='pendingReply';$('messages').appendChild(pending);$('messages').scrollTop=$('messages').scrollHeight;const {data:authData,error:authError}=await db.auth.getSession();let activeSession=authData?.session||null;if(!activeSession&&session?.refresh_token){const refreshed=await db.auth.refreshSession();if(!refreshed.error)activeSession=refreshed.data?.session||null;}if(!activeSession){pending.remove();session=null;showAuth(true);status('انتهت جلسة الدخول أو لم تُحمّل بعد. سجّل الدخول مجدداً ثم أعد إرسال رسالتك.');$('send').disabled=false;$('send').textContent=tr('send');return;}session=activeSession;let data=null,error=null;
 try{
  const direct=await db.functions.invoke('chatmalik-chat',{body:{conversation_id:conversationId,language:currentLang,locale:currentLang,reply_language:currentLang,attachments:uploaded,tool:activeTool,allow_paid_video:allowPaidVideo,preferences:chatPreferences}});
  if(direct.error)error=direct.error;
@@ -280,12 +309,12 @@ pending.remove();if(error||!data?.reply){let reason=data?.error;if(!reason&&erro
 let pendingFiles=[],activeTool=null,pendingPreviewUrls=[];
 const MAX_UPLOAD_BYTES=20*1024*1024;
 function getMime(file){
- if(file.type)return file.type;
  const ext=(file.name.split('.').pop()||'').toLowerCase();
- return ({pdf:'application/pdf',txt:'text/plain',csv:'text/csv',md:'text/markdown',json:'application/json',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',rtf:'application/rtf',odt:'application/vnd.oasis.opendocument.text',html:'text/html',htm:'text/html',xml:'application/xml'})[ext]||'';
+ const byExtension={pdf:'application/pdf',txt:'text/plain',csv:'text/csv',md:'text/markdown',json:'application/json',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',html:'text/html',htm:'text/html',xml:'application/xml'};
+ return byExtension[ext]||file.type||'';
 }
 function addFiles(fileList){
- const allowed=['image/jpeg','image/png','image/webp','image/gif','application/pdf','text/plain','text/csv','text/markdown','application/json','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/rtf','text/rtf','application/vnd.oasis.opendocument.text','text/html','application/xml','text/xml'];
+ const allowed=['image/jpeg','image/png','image/webp','image/gif','application/pdf','text/plain','text/csv','text/markdown','application/json','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','text/html','application/xml'];
  for(const file of Array.from(fileList||[])){
   if(file.size>MAX_UPLOAD_BYTES){alert('الحد الأقصى لحجم الملف 20 ميغابايت.');continue}
   const mime=getMime(file);if(!allowed.includes(mime)){alert('نوع الملف غير مدعوم: '+file.name);continue}
@@ -522,17 +551,59 @@ $('voiceInput').onclick=async()=>{
  recognition.onend=()=>{$('voiceInput').classList.remove('voice-active');if(speechRecognition===recognition)speechRecognition=null};
  try{recognition.start()}catch(e){$('voiceInput').classList.remove('voice-active');speechRecognition=null;$('toolStatus').textContent='لم يتمكن المتصفح من تشغيل الميكروفون.'}
 };
+let pdfJsModulePromise=null;
+const MAX_EXTRACTED_TEXT_CHARS=120000;
+async function extractAttachmentText(file,mime){
+ if(mime.startsWith('image/'))return undefined;
+ if(['text/plain','text/csv','text/markdown','text/html','application/json','application/xml'].includes(mime)){
+  return (await file.text()).slice(0,MAX_EXTRACTED_TEXT_CHARS);
+ }
+ if(mime==='application/pdf'){
+  pdfJsModulePromise ||= import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.mjs');
+  const pdfjs=await pdfJsModulePromise;
+  pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.mjs';
+  const pdf=await pdfjs.getDocument({data:await file.arrayBuffer(),isEvalSupported:false,useWorkerFetch:false}).promise;
+  if(pdf.numPages>120)throw new Error('ملف PDF يتجاوز الحد المسموح وهو 120 صفحة.');
+  const pages=[];let total=0;
+  for(let n=1;n<=pdf.numPages&&total<MAX_EXTRACTED_TEXT_CHARS;n++){
+   const page=await pdf.getPage(n),content=await page.getTextContent();
+   const pageText=content.items.map(item=>typeof item.str==='string'?item.str:'').join(' ');
+   pages.push(pageText);total+=pageText.length;
+  }
+  return pages.join('\n\n').slice(0,MAX_EXTRACTED_TEXT_CHARS);
+ }
+ if(mime==='application/vnd.openxmlformats-officedocument.wordprocessingml.document'){
+  if(!window.mammoth)throw new Error('تعذر تحميل قارئ Word. تحقق من اتصال الإنترنت وحاول مجدداً.');
+  const result=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+  return String(result.value||'').slice(0,MAX_EXTRACTED_TEXT_CHARS);
+ }
+ if(mime==='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'){
+  if(!window.ExcelJS)throw new Error('تعذر تحميل قارئ Excel. تحقق من اتصال الإنترنت وحاول مجدداً.');
+  const workbook=new window.ExcelJS.Workbook();await workbook.xlsx.load(await file.arrayBuffer());
+  const sections=[];
+  for(const sheet of workbook.worksheets){
+   sections.push('ورقة: '+sheet.name);
+   sheet.eachRow({includeEmpty:false},row=>{
+    const values=[];row.eachCell({includeEmpty:true},cell=>values.push(String(cell.text||'')));
+    sections.push(values.join('\t'));
+   });
+   if(sections.join('\n').length>=MAX_EXTRACTED_TEXT_CHARS)break;
+  }
+  return sections.join('\n').slice(0,MAX_EXTRACTED_TEXT_CHARS);
+ }
+ throw new Error('نوع الملف غير مدعوم. استخدم PDF أو DOCX أو XLSX أو ملفاً نصياً.');
+}
 async function uploadPendingFiles(conversationId){
  const uploaded=[];
  for(const file of pendingFiles){
+  const mime=getMime(file),textContent=await extractAttachmentText(file,mime);
   const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90)||'attachment';
   const path=session.user.id+'/'+conversationId+'/'+crypto.randomUUID()+'-'+safeName;
-  const {data,error}=await db.storage.from('chatmalik-attachments').upload(path,file,{contentType:getMime(file),upsert:false});
+  const {error}=await db.storage.from('chatmalik-attachments').upload(path,file,{contentType:mime,upsert:false});
   if(error)throw error;
   const {data:signed,error:signedError}=await db.storage.from('chatmalik-attachments').createSignedUrl(path,3600);
-  if(signedError)throw signedError;
-  const textContent=(['text/plain','text/csv','text/markdown','text/html','application/json','application/xml','text/xml','application/rtf','text/rtf'].includes(getMime(file)))&&file.size<=120000?await file.text():undefined;
-  uploaded.push({name:file.name,type:getMime(file),size:file.size,path,url:signed.signedUrl,...(textContent!==undefined?{text_content:textContent}:{})});
+  if(signedError){await db.storage.from('chatmalik-attachments').remove([path]);throw signedError;}
+  uploaded.push({name:file.name,type:mime,size:file.size,path,url:signed.signedUrl,...(textContent!==undefined?{text_content:textContent}:{})});
  }
  return uploaded;
 }
@@ -624,8 +695,67 @@ function getChatMALIKNativePlatform(){
  if(/(iPhone|iPad|iPod)/i.test(ua)&&/Capacitor/i.test(ua))return 'ios';
  return null;
 }
+const AI_PROCESSING_CONSENT_KEY='chatmalik-ai-processing-consent-v1';
+let pendingAIProcessingConsentResolve=null;
+function aiProcessingConsentGranted(){return localStorage.getItem(AI_PROCESSING_CONSENT_KEY)==='granted';}
+function updateAIProcessingConsentText(){
+ const lang=(document.documentElement.lang||'ar').toLowerCase().split('-')[0];
+ const copy={
+  ar:{title:'موافقتك على معالجة طلبات الذكاء الاصطناعي',body:'عند إرسال طلب، سيُرسل نص رسالتك وأي صور أو ملفات تختار إرفاقها إلى خوادم ChatMALIK وإلى مزود الذكاء الاصطناعي الذي يعالج طلبك. قد يشمل ذلك Groq أو Google Gemini أو Cloudflare أو OCTOPUS بحسب الخدمة المستخدمة. تُستخدم البيانات لمعالجة طلبك وتوليد الرد، وقد تخضع لسياسات الاحتفاظ لدى مزود الخدمة. لا ترسل كلمات مرور أو بيانات دفع أو معلومات شديدة الحساسية. لن نرسل طلبك أو مرفقاتك قبل موافقتك، ويمكنك سحب الموافقة لاحقاً من الإعدادات.',allow:'أوافق وأتابع',deny:'لا أوافق',withdraw:'سحب الموافقة'},
+  en:{title:'Consent to AI request processing',body:'When you send a request, your message text and any images or files you choose to attach are sent to ChatMALIK servers and to the AI provider processing that request. Depending on the feature, this may include Groq, Google Gemini, Cloudflare or OCTOPUS. The data is used to process your request and generate a response, and may be subject to the provider’s retention practices. Do not send passwords, payment details or highly sensitive information. Nothing is sent to an AI provider until you agree. You can withdraw consent later in Settings.',allow:'Agree and continue',deny:'Do not agree',withdraw:'Withdraw consent'},
+  de:{title:'Einwilligung zur KI-Verarbeitung',body:'Wenn Sie eine Anfrage senden, werden Ihr Nachrichtentext und die von Ihnen angehängten Bilder oder Dateien an die ChatMALIK-Server und den KI-Anbieter für diese Anfrage übermittelt. Je nach Funktion können dies Groq, Google Gemini, Cloudflare oder OCTOPUS sein. Die Daten werden zur Bearbeitung Ihrer Anfrage und zur Erstellung einer Antwort verwendet und können den Aufbewahrungsregeln des Anbieters unterliegen. Senden Sie keine Passwörter, Zahlungsdaten oder besonders sensiblen Informationen. Ohne Ihre Zustimmung wird nichts an einen KI-Anbieter gesendet. Sie können die Zustimmung später in den Einstellungen widerrufen.',allow:'Zustimmen und fortfahren',deny:'Nicht zustimmen',withdraw:'Zustimmung widerrufen'},
+  fr:{title:'Consentement au traitement par IA',body:'Lorsque vous envoyez une demande, le texte de votre message ainsi que les images ou fichiers que vous joignez sont transmis aux serveurs de ChatMALIK et au fournisseur d’IA qui traite cette demande. Selon la fonctionnalité, il peut s’agir de Groq, Google Gemini, Cloudflare ou OCTOPUS. Ces données servent à traiter votre demande et à générer une réponse et peuvent être soumises aux règles de conservation du fournisseur. N’envoyez pas de mots de passe, de données de paiement ou d’informations très sensibles. Aucune donnée n’est envoyée à un fournisseur d’IA sans votre accord. Vous pouvez retirer votre accord dans les paramètres.',allow:'Accepter et continuer',deny:'Refuser',withdraw:'Retirer mon accord'},
+  es:{title:'Consentimiento para el procesamiento con IA',body:'Al enviar una solicitud, el texto de su mensaje y las imágenes o archivos que adjunte se envían a los servidores de ChatMALIK y al proveedor de IA que procesa esa solicitud. Según la función, puede incluir Groq, Google Gemini, Cloudflare u OCTOPUS. Los datos se utilizan para procesar su solicitud y generar una respuesta, y pueden estar sujetos a las prácticas de conservación del proveedor. No envíe contraseñas, datos de pago ni información altamente sensible. No se envía nada a un proveedor de IA sin su consentimiento. Puede retirarlo más tarde en Configuración.',allow:'Aceptar y continuar',deny:'No aceptar',withdraw:'Retirar consentimiento'},
+  tr:{title:'Yapay zekâ işlemesi için onay',body:'Bir istek gönderdiğinizde mesaj metniniz ve eklemeyi seçtiğiniz görseller veya dosyalar ChatMALIK sunucularına ve isteği işleyen yapay zekâ sağlayıcısına gönderilir. Özelliğe bağlı olarak Groq, Google Gemini, Cloudflare veya OCTOPUS kullanılabilir. Veriler isteğinizi işlemek ve yanıt oluşturmak için kullanılır ve sağlayıcının saklama uygulamalarına tabi olabilir. Parola, ödeme bilgisi veya son derece hassas bilgiler göndermeyin. Onayınız olmadan hiçbir veri yapay zekâ sağlayıcısına gönderilmez. Onayınızı daha sonra Ayarlar bölümünden geri çekebilirsiniz.',allow:'Kabul et ve devam et',deny:'Kabul etme',withdraw:'Onayı geri çek'},
+  it:{title:'Consenso al trattamento tramite IA',body:'Quando invii una richiesta, il testo del messaggio e le immagini o i file che scegli di allegare vengono inviati ai server di ChatMALIK e al fornitore IA che elabora la richiesta. A seconda della funzione, possono essere coinvolti Groq, Google Gemini, Cloudflare o OCTOPUS. I dati vengono utilizzati per elaborare la richiesta e generare una risposta e possono essere soggetti alle pratiche di conservazione del fornitore. Non inviare password, dati di pagamento o informazioni altamente sensibili. Nessun dato viene inviato a un fornitore IA senza il tuo consenso. Puoi revocarlo in seguito nelle Impostazioni.',allow:'Accetto e continuo',deny:'Non accetto',withdraw:'Revoca consenso'},
+  pt:{title:'Consentimento para processamento por IA',body:'Ao enviar uma solicitação, o texto da sua mensagem e as imagens ou arquivos que você escolher anexar serão enviados aos servidores do ChatMALIK e ao provedor de IA que processa a solicitação. Dependendo do recurso, isso pode incluir Groq, Google Gemini, Cloudflare ou OCTOPUS. Os dados são usados para processar sua solicitação e gerar uma resposta e podem estar sujeitos às práticas de retenção do provedor. Não envie senhas, dados de pagamento ou informações altamente sensíveis. Nada é enviado a um provedor de IA sem seu consentimento. Você pode retirar o consentimento depois nas Configurações.',allow:'Concordar e continuar',deny:'Não concordo',withdraw:'Retirar consentimento'},
+  ru:{title:'Согласие на обработку запросов ИИ',body:'Когда вы отправляете запрос, текст сообщения и выбранные вами изображения или файлы передаются серверам ChatMALIK и поставщику ИИ, обрабатывающему запрос. В зависимости от функции это могут быть Groq, Google Gemini, Cloudflare или OCTOPUS. Данные используются для обработки запроса и создания ответа и могут храниться в соответствии с правилами поставщика. Не отправляйте пароли, платёжные данные или особо чувствительную информацию. Без вашего согласия данные не отправляются поставщику ИИ. Вы можете отозвать согласие позже в настройках.',allow:'Согласиться и продолжить',deny:'Не согласен',withdraw:'Отозвать согласие'},
+  zh:{title:'同意使用人工智能处理请求',body:'当您发送请求时，您的消息文本以及您选择附加的图片或文件会发送到 ChatMALIK 服务器和处理该请求的人工智能服务提供商。根据所用功能，提供商可能包括 Groq、Google Gemini、Cloudflare 或 OCTOPUS。数据仅用于处理您的请求并生成回复，并可能受服务提供商的数据保留规则约束。请勿发送密码、支付信息或高度敏感的信息。未经您的同意，数据不会发送给人工智能服务提供商。您可以稍后在设置中撤回同意。',allow:'同意并继续',deny:'不同意',withdraw:'撤回同意'},
+  ja:{title:'AIによるリクエスト処理への同意',body:'リクエストを送信すると、メッセージ本文と添付を選択した画像やファイルがChatMALIKのサーバーおよびリクエストを処理するAIプロバイダーに送信されます。機能に応じて、Groq、Google Gemini、Cloudflare、OCTOPUSが含まれる場合があります。データはリクエストの処理と回答の生成に使用され、プロバイダーの保存ポリシーが適用される場合があります。パスワード、支払い情報、非常に機密性の高い情報は送信しないでください。同意するまでAIプロバイダーにデータは送信されません。同意は後で設定から撤回できます。',allow:'同意して続行',deny:'同意しない',withdraw:'同意を撤回'}
+ };
+ const t=copy[lang]||copy.en;
+ $('aiProcessingConsentTitle').textContent=t.title;
+ $('aiProcessingConsentText').textContent=t.body;
+ $('aiProcessingConsentAllow').textContent=t.allow;
+ $('aiProcessingConsentDeny').textContent=aiProcessingConsentGranted()?t.withdraw:t.deny;
+}
+function showAIProcessingConsent(){updateAIProcessingConsentText();$('aiProcessingConsentPanel').hidden=false;}
+function requestAiProcessingConsent(){
+ if(aiProcessingConsentGranted())return Promise.resolve(true);
+ return new Promise(resolve=>{pendingAIProcessingConsentResolve=resolve;showAIProcessingConsent();});
+}
+function setAIProcessingConsent(granted){
+ localStorage.setItem(AI_PROCESSING_CONSENT_KEY,granted?'granted':'denied');
+ $('aiProcessingConsentPanel').hidden=true;
+ updateAIProcessingConsentText();
+ const resolve=pendingAIProcessingConsentResolve;
+ pendingAIProcessingConsentResolve=null;
+ if(resolve)resolve(granted);
+}
+
+const ANALYTICS_CONSENT_KEY='chatmalik-analytics-consent';
+function analyticsConsentGranted(){return localStorage.getItem(ANALYTICS_CONSENT_KEY)==='granted';}
+function showAnalyticsConsent(){const panel=$('analyticsConsentPanel');if(panel)panel.hidden=false;}
+function updateAnalyticsConsentText(){
+ const isArabic=(document.documentElement.lang||'ar').toLowerCase().startsWith('ar');
+ $('analyticsConsentTitle').textContent=isArabic?'السماح بقياسات الاستخدام الاختيارية؟':'Allow optional usage analytics?';
+ $('analyticsConsentText').textContent=isArabic?'يمكنك السماح بتسجيل أحداث مثل فتح التطبيق وتسجيل الدخول وإرسال رسالة لتحسين الخدمة. تُربط الأحداث بمعرّف زائر وجلسة، وبحسابك عند تسجيل الدخول. لا يُرسل نص رسائلك ضمن هذه الإحصاءات. يمكنك الرفض أو تغيير اختيارك لاحقاً من الإعدادات.':'You can allow events such as app opens, sign-ins and messages sent to help improve the service. Events use a visitor and session ID and, when signed in, your account ID. Message text is not included in these analytics events. You can decline or change your choice later in Settings.';
+ $('analyticsAllow').textContent=isArabic?'السماح':'Allow';
+ $('analyticsDeny').textContent=isArabic?'لا، شكراً':'No thanks';
+}
+function setAnalyticsConsent(granted){
+ localStorage.setItem(ANALYTICS_CONSENT_KEY,granted?'granted':'denied');
+ $('analyticsConsentPanel').hidden=true;
+ if(granted)trackInitialAnalyticsEvents();
+ else{
+  localStorage.removeItem('chatmalik-visitor-id');
+  localStorage.removeItem('chatmalik-android-first-open');
+  sessionStorage.removeItem('chatmalik-session-id');
+ }
+}
 async function recordChatMALIKEvent(eventName){
  try{
+   if(!analyticsConsentGranted())return false;
   let visitorId=localStorage.getItem('chatmalik-visitor-id');
   if(!visitorId){visitorId=crypto.randomUUID();localStorage.setItem('chatmalik-visitor-id',visitorId);}
   let sessionId=sessionStorage.getItem('chatmalik-session-id');
@@ -638,17 +768,32 @@ async function recordChatMALIKEvent(eventName){
   return true;
  }catch(e){console.warn('ChatMALIK analytics unavailable',e);return false;}
 }
-recordChatMALIKEvent('page_view');
 const chatMALIKNativePlatform=getChatMALIKNativePlatform();
 const chatMALIKStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-if(chatMALIKNativePlatform==='android'&&!localStorage.getItem('chatmalik-android-first-open')){
- recordChatMALIKEvent('android_first_open').then(ok=>{if(ok)localStorage.setItem('chatmalik-android-first-open','1');});
+function trackInitialAnalyticsEvents(){
+ if(!analyticsConsentGranted())return;
+ recordChatMALIKEvent('page_view');
+ if(chatMALIKNativePlatform==='android'&&!localStorage.getItem('chatmalik-android-first-open')){
+  recordChatMALIKEvent('android_first_open').then(ok=>{if(ok)localStorage.setItem('chatmalik-android-first-open','1');});
+ }
+ if(chatMALIKNativePlatform||chatMALIKStandalone)recordChatMALIKEvent('app_open');
 }
-if(chatMALIKNativePlatform||chatMALIKStandalone)recordChatMALIKEvent('app_open');
-
+if(analyticsConsentGranted())trackInitialAnalyticsEvents();
+else{
+ localStorage.removeItem('chatmalik-visitor-id');
+ localStorage.removeItem('chatmalik-android-first-open');
+ sessionStorage.removeItem('chatmalik-session-id');
+ if(localStorage.getItem(ANALYTICS_CONSENT_KEY)!=='denied')showAnalyticsConsent();
+}
+$('analyticsAllow').addEventListener('click',()=>setAnalyticsConsent(true));
+$('analyticsDeny').addEventListener('click',()=>setAnalyticsConsent(false));
+$('analyticsConsentButton').addEventListener('click',()=>{updateAnalyticsConsentText();showAnalyticsConsent();});
+$('aiProcessingConsentAllow').addEventListener('click',()=>setAIProcessingConsent(true));
+$('aiProcessingConsentDeny').addEventListener('click',()=>setAIProcessingConsent(false));
+$('aiProcessingConsentButton').addEventListener('click',()=>showAIProcessingConsent());
 function activatePasswordRecovery(authSession){recoveryMode=true;signUpMode=false;showAuth(true);$('email').value=authSession?.user?.email||$('email').value;$('authTitle').textContent=tr('resetTitle');$('password').value='';$('password').placeholder=tr('newPassword');$('authSubmit').textContent=tr('saveNewPassword');$('forgotPassword').style.display='none';$('authSwitch').style.display='none';status(tr('resetPrompt'));}
 function hasRecoveryMarker(){const hashParams=new URLSearchParams(location.hash.slice(1));const queryParams=new URLSearchParams(location.search);return hashParams.get('type')==='recovery'||queryParams.get('type')==='recovery'||queryParams.get('reset')==='1';}
-applyLanguage(detectLanguage());db.auth.onAuthStateChange((event,authSession)=>{if(event==='PASSWORD_RECOVERY')setTimeout(()=>activatePasswordRecovery(authSession),0);if(event==='SIGNED_IN')recordChatMALIKEvent('login');if(event==='TOKEN_REFRESHED'||event==='SIGNED_IN'||event==='INITIAL_SESSION')setTimeout(refresh,0)});(async()=>{try{let {data,error}=await db.auth.getSession();if(error)throw error;let active=data?.session||null;if(!active){const params=new URLSearchParams(location.hash.slice(1) );const access_token=params.get('access_token'),refresh_token=params.get('refresh_token');if(access_token&&refresh_token){const restored=await db.auth.setSession({access_token,refresh_token});if(!restored.error)active=restored.data?.session||null;}}if(hasRecoveryMarker()&&active){activatePasswordRecovery(active);return;}if(hasRecoveryMarker()&&!active){showAuth(true);status('تعذر استعادة جلسة الرابط. اطلب رابط استعادة جديداً وافتحه مباشرةً دون نسخه إلى متصفح آخر.');}await refresh();}catch(e){console.error('ChatMALIK auth initialization failed:',e);await refresh();}})();
+applyLanguage(detectLanguage());updateAnalyticsConsentText();db.auth.onAuthStateChange((event,authSession)=>{if(event==='PASSWORD_RECOVERY')setTimeout(()=>activatePasswordRecovery(authSession),0);if(event==='SIGNED_IN')recordChatMALIKEvent('login');if(event==='TOKEN_REFRESHED'||event==='SIGNED_IN'||event==='INITIAL_SESSION')setTimeout(refresh,0)});(async()=>{try{let {data,error}=await db.auth.getSession();if(error)throw error;let active=data?.session||null;if(!active){const params=new URLSearchParams(location.hash.slice(1) );const access_token=params.get('access_token'),refresh_token=params.get('refresh_token');if(access_token&&refresh_token){const restored=await db.auth.setSession({access_token,refresh_token});if(!restored.error)active=restored.data?.session||null;}}if(hasRecoveryMarker()&&active){activatePasswordRecovery(active);return;}if(hasRecoveryMarker()&&!active){showAuth(true);status('تعذر استعادة جلسة الرابط. اطلب رابط استعادة جديداً وافتحه مباشرةً دون نسخه إلى متصفح آخر.');}await refresh();}catch(e){console.error('ChatMALIK auth initialization failed:',e);await refresh();}})();
 
 </script>
 <div class="plus-panel" id="plusPanel" role="dialog" aria-modal="true" aria-labelledby="plusTitle">
@@ -663,7 +808,15 @@ applyLanguage(detectLanguage());db.auth.onAuthStateChange((event,authSession)=>{
   </ul>
   <p><strong>الاشتراك والدفع الإلكتروني قيد التجهيز.</strong><br>لن يتم تحصيل أي مبلغ قبل إعلان السعر وتفعيل بوابة دفع آمنة.</p>
   <div class="plus-actions"><button class="plus-soon" id="plusNotifyButton" type="button">قريباً</button><button class="plus-close" id="plusCloseButton" type="button">إغلاق</button></div>
- </div>
+ </div
+
+ <div class="ai-consent-overlay" id="aiProcessingConsentPanel" hidden role="dialog" aria-modal="true" aria-labelledby="aiProcessingConsentTitle">
+  <section class="ai-consent-card">
+   <strong id="aiProcessingConsentTitle">موافقتك على معالجة طلبات الذكاء الاصطناعي</strong>
+   <p id="aiProcessingConsentText">عند إرسال طلب، سيُرسل نص رسالتك وأي صور أو ملفات تختار إرفاقها إلى خوادم ChatMALIK وإلى مزود الذكاء الاصطناعي الذي يعالج طلبك. قد يشمل ذلك Groq أو Google Gemini أو Cloudflare أو OCTOPUS بحسب الخدمة المستخدمة. تُستخدم البيانات لمعالجة طلبك وتوليد الرد، وقد تخضع لسياسات الاحتفاظ لدى مزود الخدمة. لا ترسل كلمات مرور أو بيانات دفع أو معلومات شديدة الحساسية. لن نرسل طلبك أو مرفقاتك قبل موافقتك، ويمكنك سحب الموافقة لاحقاً من الإعدادات.</p>
+   <div class="ai-consent-actions"><button class="allow" id="aiProcessingConsentAllow" type="button">أوافق وأتابع</button><button id="aiProcessingConsentDeny" type="button">لا أوافق</button><a href="./privacy.html">سياسة الخصوصية</a></div>
+  </section>
+ </div>>
 </div>
 <script>
 const plusPanel=$('plusPanel');

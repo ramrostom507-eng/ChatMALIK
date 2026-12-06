@@ -1,4 +1,4 @@
-name: Build ChatMALIK Android APK
+name: Build ChatMALIK Android test APK
 
 on:
   workflow_dispatch:
@@ -6,27 +6,33 @@ on:
     branches:
       - main
       - mobile-android-build
+      - agent-tools-foundation
     paths:
       - 'index.html'
+      - 'privacy.html'
+      - 'delete-account.html'
+      - 'support.html'
+      - 'service-worker.js'
       - 'manifest.webmanifest'
       - 'icons/**'
       - 'package.json'
+      - 'package-lock.json'
       - 'capacitor.config.json'
       - 'scripts/**'
       - '.github/workflows/android-debug.yml'
 
 concurrency:
-  group: chatmalik-android-build
+  group: chatmalik-android-test-build
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   android-debug:
     name: Build installable Android test APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - name: Check out ChatMALIK
         uses: actions/checkout@v4
@@ -34,7 +40,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
 
       - name: Install Java
         uses: actions/setup-java@v4
@@ -49,30 +55,76 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install dependencies
-        run: npm install
-
-      - name: Prepare web application
-        run: npm run build:web
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Apply Android permissions
+      - name: Generate Android and PWA icons
+        run: node scripts/generate-android-icons.mjs
+
+      - name: Build web app and bundled native bridges
+        run: npm run build:web
+
+      - name: Apply Android permissions and security defaults
         run: node scripts/patch-android-manifest.mjs
 
       - name: Synchronize Capacitor
         run: npx cap sync android
 
-      - name: Generate dark-blue Android launcher icon
-        run: node scripts/generate-android-icons.mjs
+      - name: Install Android 16 SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Build debug APK
+      - name: Build debug APK for device testing only
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace --console=plain --max-workers=2 assembleDebug
 
-      - name: Upload ChatMALIK APK
+      - name: Generate temporary CI-only upload key
+        if: github.ref == 'refs/heads/agent-tools-foundation'
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/chatmalik-ci-test.jks" \
+            -alias chatmalik-ci-test \
+            -keyalg RSA -keysize 2048 -validity 3650 \
+            -storepass ci-test-password -keypass ci-test-password \
+            -dname "CN=ChatMALIK CI Test, OU=CI, O=ChatMALIK, L=Test, ST=Test, C=US"
+
+      - name: Configure API 36 and temporary release signing
+        if: github.ref == 'refs/heads/agent-tools-foundation'
+        env:
+          ANDROID_UPLOAD_KEYSTORE: ${{ runner.temp }}/chatmalik-ci-test.jks
+          ANDROID_UPLOAD_STORE_PASSWORD: ci-test-password
+          ANDROID_UPLOAD_KEY_ALIAS: chatmalik-ci-test
+          ANDROID_UPLOAD_KEY_PASSWORD: ci-test-password
+          ANDROID_VERSION_NAME: 1.0.0
+          ANDROID_VERSION_CODE: 1
+        run: node scripts/patch-android-release.mjs
+
+      - name: Build CI-only release AAB and APK
+        if: github.ref == 'refs/heads/agent-tools-foundation'
+        env:
+          ANDROID_UPLOAD_KEYSTORE: ${{ runner.temp }}/chatmalik-ci-test.jks
+          ANDROID_UPLOAD_STORE_PASSWORD: ci-test-password
+          ANDROID_UPLOAD_KEY_ALIAS: chatmalik-ci-test
+          ANDROID_UPLOAD_KEY_PASSWORD: ci-test-password
+        working-directory: android
+        run: ./gradlew --no-daemon --stacktrace --console=plain --max-workers=2 bundleRelease assembleRelease
+
+      - name: Verify temporary release bundle
+        if: github.ref == 'refs/heads/agent-tools-foundation'
+        run: |
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          VERIFY_OUTPUT="$(jarsigner -verify -verbose "$AAB" 2>&1)"
+          echo "$VERIFY_OUTPUT" | grep -qi "jar verified"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
+          echo "$BADGING" | grep -q "name='com.wowmarket.chatmalik'"
+          echo "$BADGING" | grep -q "targetSdkVersion:'36'"
+
+      - name: Upload ChatMALIK debug APK
         uses: actions/upload-artifact@v4
         with:
           name: ChatMALIK-Android-debug
@@ -80,11 +132,13 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publish direct APK download
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
-          RELEASE_TAG="chatmalik-android-latest"
-          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" --title "ChatMALIK Android APK" --notes "Latest installable ChatMALIK Android APK. Built automatically from the main branch." --target "$GITHUB_SHA" --prerelease
-          gh release upload "$RELEASE_TAG" "$APK_PATH#ChatMALIK.apk" --clobber
+      - name: Upload CI-only release AAB and APK (NOT FOR STORE)
+        if: github.ref == 'refs/heads/agent-tools-foundation'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChatMALIK-Android-QA-not-for-store
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
