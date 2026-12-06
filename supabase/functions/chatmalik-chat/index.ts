@@ -544,12 +544,14 @@ ${memoryInstructions}`;
           const groundingChunks = searchPayload?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
           const groundingSources = groundingChunks
             .map((chunk: any) => chunk?.web)
-            .filter((source: any) => typeof source?.uri === "string" && /^https?:\\/\\//i.test(source.uri))
+            .filter((source: any) => typeof source?.uri === "string" &&
+              (source.uri.startsWith("https://") || source.uri.startsWith("http://")))
             .slice(0, 6);
+          const newline = String.fromCharCode(10);
           const sourceList = groundingSources.length
-            ? "\\n\\nالمصادر:\\n" + groundingSources.map((source: any, index: number) =>
+            ? newline + newline + "المصادر:" + newline + groundingSources.map((source: any, index: number) =>
                 (index + 1) + ". " + String(source.title || source.uri).slice(0, 180) + " — " + source.uri
-              ).join("\\n")
+              ).join(newline)
             : "";
           const groundedReply = searchText + sourceList;
           result = { output: [{ content: [{ type: "output_text", text: groundedReply }] }] };
