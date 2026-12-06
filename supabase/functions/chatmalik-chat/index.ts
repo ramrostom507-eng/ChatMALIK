@@ -45,7 +45,7 @@ async function executeAssistantTool(name: string, args: any, supabase: any, user
     if (readError) throw new Error("تعذر قراءة الذاكرة الحالية.");
     const current = typeof existing?.memory_text === "string" ? existing.memory_text : "";
     const duplicate = current.toLocaleLowerCase().includes(fact.toLocaleLowerCase());
-    const combined = duplicate ? current : [current.trim(), "- " + fact].filter(Boolean).join("\\n");
+    const combined = duplicate ? current : [current.trim(), "- " + fact].filter(Boolean).join("\n");
     const { error: saveError } = await supabase.from("user_memories").upsert(
       { user_id: userId, memory_text: combined.slice(-8000) },
       { onConflict: "user_id" },
