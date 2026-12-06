@@ -1,0 +1,142 @@
+name: Build ChatMALIK Android Store Bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: App version shown to users (for example 1.0.0)
+        required: true
+        default: "1.0.0"
+        type: string
+      version_code:
+        description: New, increasing Play version code
+        required: true
+        default: "1"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chatmalik-android-store-release
+  cancel-in-progress: false
+
+jobs:
+  build-signed-store-bundle:
+    name: Build signed AAB and release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android 16 platform and build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Verify signing secrets exist
+        env:
+          KEYSTORE_B64: \${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: \${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: \${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: \${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in KEYSTORE_B64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "\${!name}" ]; then echo "::error::Missing required GitHub secret for \${name}"; missing=1; fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::Create the four ANDROID_UPLOAD_* repository secrets described in STORE_RELEASE.md."
+            exit 1
+          fi
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Generate native Android project
+        run: npx cap add android
+
+      - name: Generate launcher and PWA icons
+        run: node scripts/generate-android-icons.mjs
+
+      - name: Build web app and bundled native bridges
+        run: npm run build:web
+
+      - name: Apply Android permissions and security defaults
+        run: node scripts/patch-android-manifest.mjs
+
+      - name: Sync Capacitor assets
+        run: npx cap sync android
+
+      - name: Prepare upload signing key
+        env:
+          KEYSTORE_B64: \${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/chatmalik-upload.jks"
+          chmod 600 "$RUNNER_TEMP/chatmalik-upload.jks"
+          test -s "$RUNNER_TEMP/chatmalik-upload.jks"
+
+      - name: Configure Play target API and release signing
+        env:
+          ANDROID_UPLOAD_KEYSTORE: \${{ runner.temp }}/chatmalik-upload.jks
+          ANDROID_UPLOAD_STORE_PASSWORD: \${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: \${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: \${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          ANDROID_VERSION_NAME: \${{ inputs.version_name }}
+          ANDROID_VERSION_CODE: \${{ inputs.version_code }}
+        run: node scripts/patch-android-release.mjs
+
+      - name: Build signed Play App Bundle and Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace --console=plain --max-workers=2 bundleRelease assembleRelease
+
+      - name: Verify release artifacts and signing
+        env:
+          VERSION_NAME: \${{ inputs.version_name }}
+          VERSION_CODE: \${{ inputs.version_code }}
+        run: |
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$AAB"
+          test -s "$APK"
+          jarsigner -verify -verbose "$AAB" >/dev/null
+          sha256sum "$AAB" "$APK" | tee release-sha256.txt
+          {
+            echo "ChatMALIK version: $VERSION_NAME"
+            echo "Android versionCode: $VERSION_CODE"
+            echo "Package: com.wowmarket.chatmalik"
+            echo "Target API: 36"
+            echo "AAB: $AAB"
+            echo "APK: $APK"
+          } > release-metadata.txt
+
+      - name: Upload signed store artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChatMALIK-Android-Store-\${{ inputs.version_name }}-\${{ inputs.version_code }}
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/release/app-release.apk
+            release-metadata.txt
+            release-sha256.txt
+          if-no-files-found: error
+          retention-days: 30
