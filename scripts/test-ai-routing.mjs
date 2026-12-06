@@ -69,4 +69,9 @@ assert.match(activeChatUi, /preferences:\{style:assistantStyle,length:answerLeng
 assert.match(activeChatUi, /overlay_text/);
 assert.match(activeChatHtml, /value="video" disabled/);
 assert.doesNotMatch(activeChatUi, /allow_paid_video/);
+assert.doesNotMatch(activeChatUi, /0\\.025|Video generation may incur a charge/);
+assert.match(edgeFunction, /isImageGenerationIntent\(body\?\.tool, latestUserText\)/);
+assert.match(edgeFunction, /imageAttachments\.length \?\s*"تعذر تعديل الصورة/);
+assert.match(edgeFunction, /overlay_text: exactOverlayText/);
+assert.match(edgeFunction, /image_verified: imageVerified/);
 console.log("AI routing tests passed (expanded image intent regression suite).");
