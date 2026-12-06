@@ -12,6 +12,7 @@ on:
       - "support.html"
       - "service-worker.js"
       - "package.json"
+      - "package-lock.json"
       - "capacitor.config.json"
       - "icons/**"
       - "scripts/**"
@@ -39,7 +40,7 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci
 
       - name: Generate iOS project
         run: npx cap add ios
