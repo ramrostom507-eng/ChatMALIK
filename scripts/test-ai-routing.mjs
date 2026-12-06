@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildImagePrompt, classifyTask, isImageGenerationIntent, selectGroqModel, trimConversationHistory } from "../supabase/functions/chatmalik-chat/ai-routing.mjs";
+import { buildImagePrompt, classifyTask, isImageGenerationIntent, selectGroqModel, selectGeminiModel, trimConversationHistory } from "../supabase/functions/chatmalik-chat/ai-routing.mjs";
 
 const imageCases = [
   ["image", "anything", true],
@@ -19,10 +19,13 @@ assert.match(prompt, /رستم/);
 assert.match(prompt, /original image/);
 assert.equal(classifyTask("حلل هذه الخطة خطوة بخطوة", false), "reasoning");
 assert.equal(classifyTask("اكتب دالة JavaScript", false), "coding");
+assert.equal(classifyTask("اكتب لي رسالة رسمية", false), "general");
+assert.equal(selectGeminiModel("reasoning"), "gemini-3.1-pro");
+assert.equal(selectGeminiModel("coding"), "gemini-3.8-flash");
 assert.equal(classifyTask("ما في هذه الصورة؟", true), "vision");
 assert.equal(selectGroqModel("reasoning"), "openai/gpt-oss-120b");
 assert.equal(selectGroqModel("coding", { coding: "org/model-v2" }), "org/model-v2");
-console.log("AI routing tests passed (18 assertions).");
+console.log("AI routing tests passed (22 assertions).");
 
 const history = Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: "message-" + i + "-".repeat(20) }));
 const bounded = trimConversationHistory(history, { maxMessages: 20, maxChars: 2000, maxMessageChars: 300 });
