@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildImagePrompt, classifyTask, isImageGenerationIntent, selectGroqModel, trimConversationHistory } from "./ai-routing.mjs";
+import { buildImagePrompt, classifyTask, isImageGenerationIntent, selectGeminiModel, selectGroqModel, trimConversationHistory } from "./ai-routing.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -445,6 +445,10 @@ Deno.serve(async (req: Request) => {
       coding: Deno.env.get("GROQ_CODE_MODEL"),
       vision: Deno.env.get("GROQ_VISION_MODEL"),
     });
+    const geminiModel = selectGeminiModel(taskKind, {
+      reasoning: Deno.env.get("GEMINI_REASONING_MODEL"),
+      coding: Deno.env.get("GEMINI_CODE_MODEL"),
+    });
     const responseTools = body?.tool === "web" && !hasImage ? [{ type: "browser_search" }] : [];
 
     const memoryInstructions = savedMemory
@@ -524,6 +528,48 @@ ${memoryInstructions}`;
         console.warn("Cloudflare Workers AI request failed; trying configured fallback providers.", error);
         groqFailureStatus = 503;
         groqFailureMessage = String(error);
+      }
+    }
+
+    // Route complex reasoning and programming tasks to Gemini specialists first.
+    // Groq remains the automatic fallback, so a missing or rate-limited Gemini service does not block chat.
+    if (!result.output?.length && geminiKey && geminiModel && !hasImage && !requestedAttachments.length) {
+      try {
+        const geminiContents = history.map((message: { role: string; content: string }) => ({
+          role: message.role === "assistant" ? "model" : "user",
+          parts: [{ text: typeof message.content === "string" ? message.content : "" }],
+        }));
+        const specialistResponse = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent`,
+          {
+            method: "POST",
+            headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: instructions }] },
+              contents: geminiContents,
+              generationConfig: { maxOutputTokens: 1800, temperature: taskKind === "reasoning" ? 0.35 : 0.25 },
+            }),
+            signal: AbortSignal.timeout(60000),
+          },
+        );
+        const specialistPayload = await specialistResponse.json().catch(() => ({}));
+        const specialistText = (specialistPayload?.candidates?.[0]?.content?.parts || [])
+          .filter((part: any) => typeof part?.text === "string")
+          .map((part: any) => part.text)
+          .join("\\n")
+          .trim();
+        if (specialistResponse.ok && specialistText) {
+          result = { output: [{ content: [{ type: "output_text", text: specialistText }] }] };
+          provider = "gemini";
+        } else {
+          console.warn("Gemini specialist unavailable; falling back to Groq.", {
+            status: specialistResponse.status,
+            message: specialistPayload?.error?.message || "empty response",
+            task: taskKind,
+          });
+        }
+      } catch (error) {
+        console.warn("Gemini specialist request failed; falling back to Groq.", error);
       }
     }
 
