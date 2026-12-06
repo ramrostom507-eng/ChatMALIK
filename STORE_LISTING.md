@@ -42,11 +42,12 @@ ChatMALIK is an AI assistant for conversations, web research and working with do
 An internet connection and an account are required for saved conversations and AI features. Prompts and files you choose to attach may be processed by the AI providers configured for the service. Read the privacy policy before use.
 
 ## Store metadata URLs
-- Privacy policy: https://ramrostom507-eng.github.io/ChatMALIK/privacy.html
-- Account deletion: https://ramrostom507-eng.github.io/ChatMALIK/delete-account.html
-- Support: https://ramrostom507-eng.github.io/ChatMALIK/support.html
+- Current review preview (not the permanent store URL): https://agent-tools-foundation.chatmalik.pages.dev/
+- Preview privacy policy: https://agent-tools-foundation.chatmalik.pages.dev/privacy.html
+- Preview account deletion: https://agent-tools-foundation.chatmalik.pages.dev/delete-account.html
+- Preview support: https://agent-tools-foundation.chatmalik.pages.dev/support.html
 
-These URLs must be tested after the branch is merged and GitHub Pages finishes deploying.
+After merging the approved release into `main`, confirm the stable production domain in Cloudflare Pages and replace these preview URLs in Play Console / App Store Connect. Do not submit a branch-preview URL as the permanent store policy URL.
 
 ## Do not publish until
 - The Play/App Store screenshots, icon, feature graphic and listing text are reviewed.
