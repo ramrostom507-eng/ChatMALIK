@@ -106,19 +106,17 @@ Deno.serve(async (req: Request) => {
       return json({ error: "تعذر حذف سجل النشاط. لم يتم حذف الحساب." }, 503);
     }
 
-    // Revoke any administrator entry associated with this email before deleting the account.
-    const escapedEmail = user.email.replace(/[\\%_]/g, "\\    const { error: adminEntryError } = await admin
+    // Revoke administrator access without treating email wildcard characters as patterns.
+    const { data: adminEntries, error: adminLookupError } = await admin
       .from("chatmalik_admins")
-      .delete()
-      .ilike("email", user.email);");
-    const { data: matchingAdmins, error: adminLookupError } = await admin
-      .from("chatmalik_admins")
-      .select("email")
-      .ilike("email", escapedEmail);
+      .select("email");
     if (adminLookupError) {
       return json({ error: "تعذر التحقق من صلاحيات الحساب الإدارية. لم يتم حذف الحساب." }, 503);
     }
-    const adminEmails = (matchingAdmins ?? []).map((entry: any) => entry.email);
+    const normalizedEmail = user.email.toLowerCase();
+    const adminEmails = (adminEntries ?? [])
+      .filter((entry: any) => String(entry.email).toLowerCase() === normalizedEmail)
+      .map((entry: any) => entry.email);
     const { error: adminEntryError } = adminEmails.length
       ? await admin.from("chatmalik_admins").delete().in("email", adminEmails)
       : { error: null };
