@@ -97,10 +97,22 @@
       <p class="settings-help" id="voiceHelp">الأصوات المتاحة تعتمد على الأصوات المثبتة في جهازك أو متصفحك. ستظهر هنا كل الأصوات التي يوفرها النظام.</p>
       <button class="subtle-button full" id="testVoiceButton" type="button">تجربة الصوت المحدد</button>
       <button class="primary-button full" id="saveSettings">حفظ الإعدادات</button>
+       <button class="subtle-button full" id="aiConsentSettings" type="button">إعدادات معالجة الذكاء الاصطناعي</button>
+       <div class="settings-help"><a href="../privacy.html">سياسة الخصوصية</a> · <a href="../delete-account.html">حذف الحساب</a> · <a href="../support.html">الدعم</a></div>
       <div class="form-status" id="settingsStatus"></div>
     </section>
   </div>
 
+
+  <div class="modal-backdrop" id="aiConsentModal" hidden>
+    <section class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="aiConsentTitle">
+      <div class="modal-heading"><h2 id="aiConsentTitle">موافقتك على معالجة طلبات الذكاء الاصطناعي</h2></div>
+      <p class="settings-help" id="aiConsentBody">عند إرسال رسالة أو مرفق، يُرسل النص والملفات إلى خوادم ChatMALIK وإلى مزود الذكاء الاصطناعي الذي يعالج طلبك. قد يشمل ذلك Groq أو Google Gemini أو Cloudflare أو OCTOPUS. تُستخدم البيانات لمعالجة طلبك وتوليد الرد، وقد تخضع لسياسات الاحتفاظ لدى المزود. لا ترسل كلمات مرور أو بيانات دفع أو معلومات شديدة الحساسية. لن نرسل شيئاً قبل موافقتك، ويمكنك سحب الموافقة لاحقاً من الإعدادات.</p>
+      <button class="primary-button full" id="aiConsentAllow" type="button">أوافق وأتابع</button>
+      <button class="subtle-button full" id="aiConsentDeny" type="button">لا أوافق</button>
+      <a href="../privacy.html">سياسة الخصوصية</a>
+    </section>
+  </div>
 
   <div class="modal-backdrop admin-backdrop" id="adminModal" hidden>
     <section class="admin-panel" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
