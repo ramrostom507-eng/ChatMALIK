@@ -16,12 +16,13 @@ export function isImageGenerationIntent(tool, text) {
 export function buildImagePrompt(userText) {
   const request = userText.trim().slice(0, 4000);
   const name = request.match(/(?:^|\s)باسم\s+(.+?)(?:\s+(?:بشكل|مع|على|داخل|في|بخلفية)|[،,.!?]|$)/i)?.[1]?.trim();
-  const exactText = name ? "\nThe exact visible name/text must be written exactly as follows, without translation or spelling changes: \"" + name + "\". Make it legible and prominent." : "";
+  const exactText = name ? "\nThe app will typeset the exact requested name after image generation: \"" + name + "\". Do not draw any letters or pseudo-text yourself; leave a clean, unobstructed nameplate area near the lower center." : "";
   return [
     "Create one original image that follows the user's request literally.",
     "Do not substitute an unrelated stock scene, generic image, or different subject.",
     "Preserve every named person, place, brand, object, and requested visual detail.",
     "Use a premium, polished, professional visual style only where requested.",
+    "Do not add flags, logos, watermarks, labels, lettering, numbers, or decorative symbols unless the user explicitly requested them.",
     exactText,
     "User's original request (preserve its meaning and all details):",
     request,
@@ -70,5 +71,24 @@ export function trimConversationHistory(rows, options = {}) {
 export function selectGeminiModel(task, configured = {}) {
   if (task === "reasoning") return configured.reasoning?.trim() || "gemini-3.1-pro";
   if (task === "coding") return configured.coding?.trim() || "gemini-3.8-flash";
+  return null;
+}
+
+
+export function extractExactImageText(userText) {
+  const request = typeof userText === "string" ? userText.trim() : "";
+  if (!request) return null;
+
+  const patterns = [
+    /(?:^|\\s)باسم\\s+(.+?)(?=\\s+(?:بشكل|مع|على|داخل|في|بخلفية)|[،,.!?؛\\n]|$)/u,
+    /(?:مكتوب(?:ة)?|النص(?: هو)?|اكتب)\\s*[«"']([^»"']{1,80})[»"']/u,
+    /(?:with text|text reads|saying)\\s*["']([^"']{1,80})["']/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = request.match(pattern);
+    const value = match?.[1]?.trim();
+    if (value) return value.slice(0, 80);
+  }
   return null;
 }
