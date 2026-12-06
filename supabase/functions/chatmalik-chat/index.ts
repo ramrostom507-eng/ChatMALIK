@@ -188,10 +188,38 @@ Deno.serve(async (req: Request) => {
       if (!geminiKey && !(cloudflareAccountId && cloudflareApiToken)) return json({ error: "ميزة إنشاء الصور تحتاج إعداد Cloudflare AI أو Gemini على الخادم." }, 503);
       const imageAttachments = requestedAttachments.filter((a: any) => typeof a?.type === "string" && a.type.startsWith("image/"));
       const prompt = latestUserText.slice(0, 4000);
+      // Interpret and translate the user's request before sending it to the image model.
+      // This avoids literal/incorrect readings of short Arabic prompts (e.g. "مكتب"
+      // should describe an office/work desk, not books).
+      let visualPrompt = prompt;
+      if (geminiKey) {
+        try {
+          const refineResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+            method: "POST",
+            headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: "You are an expert image-prompt interpreter. Convert the user's request into a concise, concrete ENGLISH visual prompt for an image-generation model. Translate Arabic and other languages accurately. Preserve the exact requested subject and intent; do not substitute related objects or invent a different scene. Resolve common Arabic words by meaning and context: مكتب means an office/workspace or desk, not كتب (books). If the request is only 'مكتب', depict a realistic modern office workspace with a desk, office chair, computer and tasteful office details. Return only the visual prompt, with no explanations, quotes, or text to be rendered in the image." }] },
+              contents: [{ role: "user", parts: [{ text: prompt }] }],
+              generationConfig: { maxOutputTokens: 220, temperature: 0.1 },
+            }),
+            signal: AbortSignal.timeout(20000),
+          });
+          if (refineResponse.ok) {
+            const refined = await refineResponse.json().catch(() => ({}));
+            const candidateText = refined?.candidates?.[0]?.content?.parts
+              ?.map((part: any) => typeof part?.text === "string" ? part.text : "")
+              .join(" ").trim();
+            if (candidateText) visualPrompt = candidateText.slice(0, 3000);
+          } else {
+            console.warn("Image prompt interpretation failed; using original request", { status: refineResponse.status });
+          }
+        } catch (error) {
+          console.warn("Image prompt interpretation unavailable; using original request", error);
+        }
+      }
       // Keep generated artwork free of model-drawn pseudo-text. Text rendering inside
       // diffusion images is unreliable, especially for Arabic and other RTL scripts.
-      // Reserve clean space instead; accurate typography should be typeset separately.
-      const imagePrompt = prompt + "\n\nImage quality instruction: Do not render any text, letters, words, numbers, pseudo-writing, captions, labels, logos, signatures, or watermarks anywhere in the image. Keep signs, screens, papers, books, posters, and other text-bearing surfaces blank or visually neutral. If the requested design would normally contain wording, leave a clean, uncluttered area for accurate text to be added separately. Prioritize the requested visual subject and composition.";
+      const imagePrompt = visualPrompt + "\n\nImage quality instruction: Do not render any text, letters, words, numbers, pseudo-writing, captions, labels, logos, signatures, or watermarks anywhere in the image. Keep signs, screens, papers, books, posters, and other text-bearing surfaces blank or visually neutral. If the requested design would normally contain wording, leave a clean, uncluttered area for accurate text to be added separately. Prioritize the exact requested visual subject and composition; do not replace it with a related object.";
       let imageBytes: Uint8Array | null = null;
       let outputMime = "image/png";
       let imageProvider = "gemini";
