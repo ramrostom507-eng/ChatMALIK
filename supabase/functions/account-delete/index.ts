@@ -107,10 +107,21 @@ Deno.serve(async (req: Request) => {
     }
 
     // Revoke any administrator entry associated with this email before deleting the account.
-    const { error: adminEntryError } = await admin
+    const escapedEmail = user.email.replace(/[\\%_]/g, "\\    const { error: adminEntryError } = await admin
       .from("chatmalik_admins")
       .delete()
-      .ilike("email", user.email);
+      .ilike("email", user.email);");
+    const { data: matchingAdmins, error: adminLookupError } = await admin
+      .from("chatmalik_admins")
+      .select("email")
+      .ilike("email", escapedEmail);
+    if (adminLookupError) {
+      return json({ error: "تعذر التحقق من صلاحيات الحساب الإدارية. لم يتم حذف الحساب." }, 503);
+    }
+    const adminEmails = (matchingAdmins ?? []).map((entry: any) => entry.email);
+    const { error: adminEntryError } = adminEmails.length
+      ? await admin.from("chatmalik_admins").delete().in("email", adminEmails)
+      : { error: null };
     if (adminEntryError) {
       return json({ error: "تعذر إنهاء صلاحيات الحساب الإدارية. لم يتم حذف الحساب." }, 503);
     }
