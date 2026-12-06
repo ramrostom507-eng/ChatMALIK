@@ -1,0 +1,65 @@
+name: Generate and verify npm lockfile
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["agent-tools-foundation"]
+    paths:
+      - "package.json"
+      - ".github/workflows/generate-lockfile.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: chatmalik-npm-lockfile
+  cancel-in-progress: false
+
+jobs:
+  lock-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent-tools-foundation
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Resolve and write npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install exactly the locked dependency graph
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Validate application JavaScript and release configuration
+        run: |
+          node --check scripts/check-inline-js.mjs
+          node --check scripts/patch-android-release.mjs
+          node scripts/check-inline-js.mjs
+          node scripts/test-android-release-patch.mjs
+          deno check --node-modules-dir=auto supabase/functions/chatmalik-chat/index.ts
+          deno check --node-modules-dir=auto supabase/functions/account-delete/index.ts
+
+      - name: Commit reviewed dependency lockfile to development branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "package-lock.json is already current."
+          else
+            git commit -m "chore: lock ChatMALIK npm dependencies"
+            git push origin HEAD:agent-tools-foundation
+          fi
