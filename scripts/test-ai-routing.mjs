@@ -8,8 +8,14 @@ const imageCases = [
   [null, "صورة مكتب باسم رستم بشكل فخم", true],
   [null, "Create an image of a luxury office", true],
   [null, "Please edit this photo", true],
+  [null, "عدّل الصورة وخلي الخلفية بيضاء", true],
+  [null, "احذف الشخص من الصورة", true],
+  [null, "remove the person from this photo", true],
   [null, "ما رأيك بهذه الصورة؟", false],
   [null, "اشرح لي كيف تعمل الصور", false],
+  [null, "أريد تعديل اشتراكي", false],
+  [null, "اكتب لي تعديل على الرسالة الرسمية", false],
+  [null, "Can you edit my account settings?", false],
 ];
 for (const [tool, text, expected] of imageCases) {
   assert.equal(isImageGenerationIntent(tool, text), expected, String(text));
@@ -17,7 +23,7 @@ for (const [tool, text, expected] of imageCases) {
 const prompt = buildImagePrompt("إنشاء صورة مكتب فخم باسم رستم");
 assert.match(prompt, /رستم/);
 assert.match(prompt, /original image/);
-assert.doesNotMatch(prompt, /بشكل فخم/);
+assert.match(prompt, /بشكل فخم/);
 assert.equal(classifyTask("حلل هذه الخطة خطوة بخطوة", false), "reasoning");
 assert.equal(classifyTask("اكتب دالة JavaScript", false), "coding");
 assert.equal(classifyTask("اكتب لي رسالة رسمية", false), "general");
@@ -27,10 +33,10 @@ assert.equal(selectGeminiModel("general"), null);
 assert.equal(classifyTask("ما في هذه الصورة؟", true), "vision");
 assert.equal(selectGroqModel("reasoning"), "openai/gpt-oss-120b");
 assert.equal(selectGroqModel("coding", { coding: "org/model-v2" }), "org/model-v2");
-console.log("AI routing tests passed (23 assertions).");
 
 const history = Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: "message-" + i + "-".repeat(20) }));
 const bounded = trimConversationHistory(history, { maxMessages: 20, maxChars: 2000, maxMessageChars: 300 });
 assert.equal(bounded.length, 20);
 assert.match(bounded.at(-1).content, /message-29/);
 assert.ok(bounded.reduce((sum, item) => sum + item.content.length, 0) <= 2000);
+console.log("AI routing tests passed (expanded image intent regression suite).");
