@@ -22,7 +22,7 @@ assert.equal(classifyTask("اكتب دالة JavaScript", false), "coding");
 assert.equal(classifyTask("ما في هذه الصورة؟", true), "vision");
 assert.equal(selectGroqModel("reasoning"), "openai/gpt-oss-120b");
 assert.equal(selectGroqModel("coding", { coding: "org/model-v2" }), "org/model-v2");
-console.log("AI routing tests passed (12 assertions).");
+console.log("AI routing tests passed (18 assertions).");
 
 const history = Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: "message-" + i + "-".repeat(20) }));
 const bounded = trimConversationHistory(history, { maxMessages: 20, maxChars: 2000, maxMessageChars: 300 });
