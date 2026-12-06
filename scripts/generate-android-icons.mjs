@@ -3,6 +3,15 @@ import sharp from 'sharp';
 
 const root = new URL('../', import.meta.url);
 const svg = await (await import('node:fs/promises')).readFile(new URL('../icons/icon.svg', import.meta.url));
+const publicIcons = new URL('../icons/', import.meta.url);
+await mkdir(publicIcons, { recursive: true });
+for (const [name, size] of [['icon-192.png', 192], ['icon-512.png', 512], ['maskable-512.png', 512], ['apple-touch-icon.png', 180]]) {
+  const image = sharp(svg).resize(size, size);
+  const output = name === 'maskable-512.png'
+    ? await sharp({ create: { width: size, height: size, channels: 4, background: '#061A35' } }).composite([{ input: await image.png().toBuffer(), gravity: 'center' }]).png().toBuffer()
+    : await image.png().toBuffer();
+  await writeFile(new URL(name, publicIcons), output);
+}
 const androidRes = new URL('../android/app/src/main/res/', import.meta.url);
 
 const densities = [
