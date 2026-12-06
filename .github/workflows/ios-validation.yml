@@ -7,6 +7,10 @@ on:
     branches: ["agent-tools-foundation"]
     paths:
       - "index.html"
+      - "privacy.html"
+      - "delete-account.html"
+      - "support.html"
+      - "service-worker.js"
       - "package.json"
       - "capacitor.config.json"
       - "icons/**"
